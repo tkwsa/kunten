@@ -1,8 +1,10 @@
 import type { SentenceDraft } from "./types.ts";
 
-const EXAMPLE_INPUT = "The service is designed to handle requests.";
+/** few-shot の例と playground のサンプルを兼ねる1文 */
+export const SAMPLE_SENTENCE = "The service is designed to handle requests.";
 
-const EXAMPLE_OUTPUT: SentenceDraft = {
+/** SAMPLE_SENTENCE の解析結果 */
+export const SAMPLE_DRAFT: SentenceDraft = {
   chunks: [
     {
       text: "The service",
@@ -57,14 +59,3 @@ Rules:
 - "translation" is a natural Japanese translation of the whole sentence.
 - "explanation" briefly explains the sentence structure in Japanese.
 Respond with JSON only.`;
-
-export const buildUserPrompt = (sentence: string): string => sentence.trim();
-
-/** few-shot 用の例 (user / assistant の1往復) */
-export const EXAMPLE_TURN = {
-  input: EXAMPLE_INPUT,
-  output: JSON.stringify(EXAMPLE_OUTPUT),
-} as const;
-
-export const SAMPLE_SENTENCE = EXAMPLE_INPUT;
-export const SAMPLE_DRAFT = EXAMPLE_OUTPUT;

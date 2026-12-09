@@ -2,7 +2,7 @@ import {
   AnalyzeError,
   alignSentence,
   type EngineAvailability,
-  type GlossUnit,
+  isGlossUnit,
   SAMPLE_DRAFT,
   SAMPLE_SENTENCE,
   type Sentence,
@@ -47,9 +47,9 @@ let analyzer: ChromePromptAnalyzer | undefined;
 let current: Sentence | undefined;
 
 const readDisplayOptions = (): GlossDisplayOptions => {
-  const unit = ui.form.ownerDocument.querySelector<HTMLInputElement>('input[name="unit"]:checked');
+  const unit = document.querySelector<HTMLInputElement>('input[name="unit"]:checked')?.value;
   return {
-    unit: (unit?.value ?? "phrase") as GlossUnit,
+    unit: isGlossUnit(unit) ? unit : "phrase",
     showGrammar: ui.showGrammar.checked,
     showJapanese: ui.showJapanese.checked,
   };
@@ -59,19 +59,27 @@ const showMessage = (text: string): void => {
   ui.message.textContent = text;
 };
 
-const render = (): void => {
+/** 対比表示だけを描き直す。単位の切り替えは列の組み直しが要る */
+const renderGlossLine = (): void => {
   if (current === undefined) return;
   ui.result.replaceChildren(renderGloss(current, readDisplayOptions()));
-  ui.translation.textContent = current.translation;
-  ui.explanation.textContent = current.explanation;
-  ui.summary.hidden = false;
-  ui.rawJson.textContent = JSON.stringify(current, null, 2);
-  ui.raw.hidden = false;
+};
+
+/** 文法・日本語の表示は属性の切り替えだけで済むので、描き直さない */
+const applyVisibility = (): void => {
+  const line = ui.result.querySelector(".gloss");
+  line?.toggleAttribute("data-show-grammar", ui.showGrammar.checked);
+  line?.toggleAttribute("data-show-japanese", ui.showJapanese.checked);
 };
 
 const showSentence = (sentence: Sentence): void => {
   current = sentence;
-  render();
+  renderGlossLine();
+  ui.translation.textContent = sentence.translation;
+  ui.explanation.textContent = sentence.explanation;
+  ui.summary.hidden = false;
+  ui.rawJson.textContent = JSON.stringify(sentence, null, 2);
+  ui.raw.hidden = false;
 };
 
 const applyPromptAvailability = (availability: EngineAvailability): void => {
@@ -139,9 +147,11 @@ ui.sampleButton.addEventListener("click", () => {
   showMessage("サンプル (固定データ)");
 });
 
-for (const input of document.querySelectorAll<HTMLInputElement>(".controls input")) {
-  input.addEventListener("change", render);
+for (const input of document.querySelectorAll<HTMLInputElement>('input[name="unit"]')) {
+  input.addEventListener("change", renderGlossLine);
 }
+ui.showGrammar.addEventListener("change", applyVisibility);
+ui.showJapanese.addEventListener("change", applyVisibility);
 
 ui.sentence.value = SAMPLE_SENTENCE;
 void refreshStatus();

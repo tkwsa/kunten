@@ -19,7 +19,6 @@ const createElement = (tag: string, className: string, text?: string): HTMLEleme
 export const renderGloss = (sentence: Sentence, options: GlossDisplayOptions): HTMLElement => {
   const line = createElement("p", "gloss");
   line.lang = "en";
-  line.dataset.unit = options.unit;
   line.toggleAttribute("data-show-grammar", options.showGrammar);
   line.toggleAttribute("data-show-japanese", options.showJapanese);
 

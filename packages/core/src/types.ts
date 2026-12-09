@@ -33,6 +33,10 @@ export const PARTS_OF_SPEECH = [
 
 export type PartOfSpeech = (typeof PARTS_OF_SPEECH)[number];
 
+/** value が list のどれかに一致するか。const 配列から作った文字列リテラル型の判定に使う */
+export const isOneOf = <T extends string>(list: readonly T[], value: unknown): value is T =>
+  typeof value === "string" && (list as readonly string[]).includes(value);
+
 export type Word = {
   text: string;
   lemma: string;

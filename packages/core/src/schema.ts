@@ -1,15 +1,14 @@
 import {
   CHUNK_ROLES,
   type ChunkDraft,
-  type ChunkRole,
+  isOneOf,
   PARTS_OF_SPEECH,
-  type PartOfSpeech,
   type Result,
   type SentenceDraft,
   type Word,
 } from "./types.ts";
 
-/** Prompt API の responseConstraint に渡す JSON Schema */
+/** 解析エンジンの出力の JSON Schema。構造化出力に対応したエンジンに制約として渡す */
 export const SENTENCE_DRAFT_SCHEMA = {
   type: "object",
   properties: {
@@ -55,12 +54,6 @@ type JsonObject = { [key: string]: unknown };
 const isObject = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-const isChunkRole = (value: unknown): value is ChunkRole =>
-  typeof value === "string" && (CHUNK_ROLES as readonly string[]).includes(value);
-
-const isPartOfSpeech = (value: unknown): value is PartOfSpeech =>
-  typeof value === "string" && (PARTS_OF_SPEECH as readonly string[]).includes(value);
-
 const readString = (obj: JsonObject, key: string, path: string): Result<string> => {
   const value = obj[key];
   if (typeof value !== "string" || value.trim() === "") {
@@ -77,7 +70,7 @@ const parseWord = (value: unknown, path: string): Result<Word> => {
   if (!lemma.ok) return lemma;
   const meaning = readString(value, "meaning", path);
   if (!meaning.ok) return meaning;
-  if (!isPartOfSpeech(value.pos)) {
+  if (!isOneOf(PARTS_OF_SPEECH, value.pos)) {
     return { ok: false, error: `${path}.pos が品詞タグではない: ${String(value.pos)}` };
   }
   return {
@@ -92,7 +85,7 @@ const parseChunk = (value: unknown, path: string): Result<ChunkDraft> => {
   if (!text.ok) return text;
   const meaning = readString(value, "meaning", path);
   if (!meaning.ok) return meaning;
-  if (!isChunkRole(value.role)) {
+  if (!isOneOf(CHUNK_ROLES, value.role)) {
     return { ok: false, error: `${path}.role が不正: ${String(value.role)}` };
   }
   if (!Array.isArray(value.words) || value.words.length === 0) {

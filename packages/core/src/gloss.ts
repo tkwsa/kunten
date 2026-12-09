@@ -1,8 +1,13 @@
-import type { ChunkRole, PartOfSpeech, Sentence } from "./types.ts";
+import { type ChunkRole, isOneOf, type PartOfSpeech, type Sentence } from "./types.ts";
 
-export type GlossUnit = "phrase" | "word";
+/** 対比表示の単位。フレーズ (chunk) ごとか単語ごとか */
+export const GLOSS_UNITS = ["phrase", "word"] as const;
 
-export type GlossColumn = {
+export type GlossUnit = (typeof GLOSS_UNITS)[number];
+
+export const isGlossUnit = (value: unknown): value is GlossUnit => isOneOf(GLOSS_UNITS, value);
+
+type GlossColumn = {
   /** 原文の表記 */
   text: string;
   /** 直下に出す日本語。句読点などの間隙は undefined */
@@ -15,7 +20,7 @@ export type GlossColumn = {
   note?: string;
 };
 
-export const ROLE_LABELS: Record<ChunkRole, string> = {
+const ROLE_LABELS: Record<ChunkRole, string> = {
   subject: "主語",
   predicate: "述語",
   object: "目的語",
@@ -25,7 +30,7 @@ export const ROLE_LABELS: Record<ChunkRole, string> = {
   other: "その他",
 };
 
-export const POS_LABELS: Record<PartOfSpeech, string> = {
+const POS_LABELS: Record<PartOfSpeech, string> = {
   ADJ: "形容詞",
   ADP: "前置詞",
   ADV: "副詞",
@@ -61,7 +66,7 @@ export const buildGlossColumns = (sentence: Sentence, unit: GlossUnit): GlossCol
         gloss: chunk.meaning,
         label: ROLE_LABELS[chunk.role],
         kind: chunk.role,
-        ...(chunk.grammar === undefined ? {} : { note: chunk.grammar }),
+        note: chunk.grammar,
       });
     } else {
       for (const word of chunk.words) {
@@ -70,9 +75,10 @@ export const buildGlossColumns = (sentence: Sentence, unit: GlossUnit): GlossCol
           gloss: word.meaning,
           label: POS_LABELS[word.pos],
           kind: word.pos,
-          ...(word.lemma.toLowerCase() === word.text.toLowerCase()
-            ? {}
-            : { note: `原形: ${word.lemma}` }),
+          note:
+            word.lemma.toLowerCase() === word.text.toLowerCase()
+              ? undefined
+              : `原形: ${word.lemma}`,
         });
       }
     }

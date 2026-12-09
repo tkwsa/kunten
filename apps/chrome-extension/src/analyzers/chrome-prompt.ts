@@ -3,10 +3,10 @@ import {
   type AnalyzeOptions,
   type Analyzer,
   alignSentence,
-  buildUserPrompt,
   type EngineAvailability,
-  EXAMPLE_TURN,
   parseSentenceDraft,
+  SAMPLE_DRAFT,
+  SAMPLE_SENTENCE,
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
   SYSTEM_PROMPT,
@@ -23,7 +23,7 @@ export type CreateChromePromptAnalyzerOptions = {
   signal?: AbortSignal;
 };
 
-export const isPromptApiSupported = (): boolean => "LanguageModel" in globalThis;
+const isPromptApiSupported = (): boolean => "LanguageModel" in globalThis;
 
 export const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
   isPromptApiSupported() ? LanguageModel.availability(LANGUAGE_OPTIONS) : "unavailable";
@@ -53,8 +53,8 @@ export class ChromePromptAnalyzer implements Analyzer {
       ...(signal === undefined ? {} : { signal }),
       initialPrompts: [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: EXAMPLE_TURN.input },
-        { role: "assistant", content: EXAMPLE_TURN.output },
+        { role: "user", content: SAMPLE_SENTENCE },
+        { role: "assistant", content: JSON.stringify(SAMPLE_DRAFT) },
       ],
       monitor: (monitor) => {
         monitor.addEventListener("downloadprogress", (event) => {
@@ -73,7 +73,7 @@ export class ChromePromptAnalyzer implements Analyzer {
     );
     let raw: string;
     try {
-      raw = await session.prompt(buildUserPrompt(original), {
+      raw = await session.prompt(original, {
         responseConstraint: SENTENCE_DRAFT_SCHEMA,
         // スキーマはシステムプロンプトで説明済みなので、入力トークンを節約する
         omitResponseConstraintInput: true,

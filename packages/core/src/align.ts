@@ -4,10 +4,15 @@ import type { Chunk, Result, Sentence, SentenceDraft } from "./types.ts";
  * cursor 以降で needle を探す。LLM が大文字小文字を変えて返すことがあるので、
  * 完全一致で見つからなければ大文字小文字を無視して探す
  */
-const findFrom = (haystack: string, needle: string, cursor: number): number => {
+const findFrom = (
+  haystack: string,
+  lowerHaystack: string,
+  needle: string,
+  cursor: number,
+): number => {
   const exact = haystack.indexOf(needle, cursor);
   if (exact !== -1) return exact;
-  return haystack.toLowerCase().indexOf(needle.toLowerCase(), cursor);
+  return lowerHaystack.indexOf(needle.toLowerCase(), cursor);
 };
 
 /**
@@ -17,9 +22,11 @@ const findFrom = (haystack: string, needle: string, cursor: number): number => {
  */
 export const alignSentence = (original: string, draft: SentenceDraft): Result<Sentence> => {
   const chunks: Chunk[] = [];
+  // toLowerCase は文字数を変えない前提 (英文が対象)。位置を original と共有できる
+  const lowerOriginal = original.toLowerCase();
   let cursor = 0;
   for (const [index, chunk] of draft.chunks.entries()) {
-    const start = findFrom(original, chunk.text, cursor);
+    const start = findFrom(original, lowerOriginal, chunk.text, cursor);
     if (start === -1) {
       return {
         ok: false,
