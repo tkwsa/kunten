@@ -38,7 +38,7 @@ class ChromePromptAnalyzer implements Analyzer {
     const base = await LanguageModel.create({
       ...LANGUAGE_OPTIONS,
       ...(signal === undefined ? {} : { signal }),
-      initialPrompts: FEW_SHOT_MESSAGES,
+      initialPrompts: [...FEW_SHOT_MESSAGES],
       monitor: (monitor) => {
         monitor.addEventListener("downloadprogress", (event) => {
           onDownloadProgress?.(event.loaded);
@@ -76,6 +76,7 @@ class ChromePromptAnalyzer implements Analyzer {
 /** Chrome 内蔵の Gemini Nano (Prompt API) を使うエンジン */
 export const chromePromptEngine: AnalyzerEngine = {
   name: "Chrome Prompt API (Gemini Nano)",
+  description: "初回はモデルのダウンロードがある。処理は端末内で完結し、外部に送信しない。",
   availability: getPromptApiAvailability,
-  create: ChromePromptAnalyzer.create,
+  create: (options) => ChromePromptAnalyzer.create(options),
 };

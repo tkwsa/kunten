@@ -30,6 +30,8 @@ export type EngineSetupOptions = {
  */
 export type AnalyzerEngine = {
   readonly name: string;
+  /** 準備の前に見せる説明。ダウンロードの有無や、入力を外部に送るかどうかを書く */
+  readonly description: string;
   availability(): Promise<EngineAvailability>;
   /** ダウンロードが要るエンジンは、クリックなどのユーザー操作を起点に呼ぶこと */
   create(options?: EngineSetupOptions): Promise<Analyzer>;

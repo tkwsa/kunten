@@ -1,9 +1,11 @@
 import type { SentenceDraft } from "./types.ts";
 
-/** 会話のメッセージ。system は先頭に1つだけ置く */
-export type PromptMessages = [
-  { role: "system"; content: string },
-  ...{ role: "user" | "assistant"; content: string }[],
+type PromptMessage<R> = { readonly role: R; readonly content: string };
+
+/** 会話のメッセージ。system は先頭に1つだけ置く。共有するので読み取り専用にし、使う側でコピーする */
+export type PromptMessages = readonly [
+  PromptMessage<"system">,
+  ...PromptMessage<"user" | "assistant">[],
 ];
 
 /** few-shot の例と playground のサンプルを兼ねる1文 */

@@ -14,15 +14,13 @@
       <section class="panel" aria-labelledby="status-heading">
         <h2 id="status-heading">解析エンジン</h2>
         <dl class="status">
-          <dt id="engine-name"></dt>
+          <dt id="engine-name">エンジン</dt>
           <dd id="engine-status">確認中</dd>
         </dl>
         <div id="setup" hidden>
           <button type="button" id="setup-button">モデルを準備する</button>
           <progress id="download-progress" max="1" value="0" hidden></progress>
-          <p class="hint">
-            初回はモデルのダウンロードがある。処理は端末内で完結し、外部に送信しない。
-          </p>
+          <p class="hint" id="engine-description"></p>
         </div>
       </section>
 

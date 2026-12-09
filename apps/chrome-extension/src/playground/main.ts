@@ -28,6 +28,7 @@ const byId = <T extends HTMLElement>(id: string, type: { new (): T }): T => {
 const ui = {
   engineName: byId("engine-name", HTMLElement),
   engineStatus: byId("engine-status", HTMLElement),
+  engineDescription: byId("engine-description", HTMLParagraphElement),
   setup: byId("setup", HTMLDivElement),
   setupButton: byId("setup-button", HTMLButtonElement),
   progress: byId("download-progress", HTMLProgressElement),
@@ -178,5 +179,6 @@ ui.showGrammar.addEventListener("change", applyVisibility);
 ui.showJapanese.addEventListener("change", applyVisibility);
 
 ui.engineName.textContent = engine.name;
+ui.engineDescription.textContent = engine.description;
 ui.sentence.value = SAMPLE_SENTENCE;
 void refreshStatus();
