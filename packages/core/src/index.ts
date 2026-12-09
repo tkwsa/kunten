@@ -3,7 +3,10 @@ export {
   AnalyzeError,
   type AnalyzeOptions,
   type Analyzer,
+  type AnalyzerEngine,
   type EngineAvailability,
+  type EngineSetupOptions,
+  toSentence,
 } from "./analyzer.ts";
 export { buildGlossColumns, type GlossUnit, isGlossUnit } from "./gloss.ts";
 export { SAMPLE_DRAFT, SAMPLE_SENTENCE, SYSTEM_PROMPT } from "./prompt.ts";

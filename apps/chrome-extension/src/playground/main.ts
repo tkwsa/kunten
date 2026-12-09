@@ -1,5 +1,7 @@
 import {
   AnalyzeError,
+  type Analyzer,
+  type AnalyzerEngine,
   alignSentence,
   type EngineAvailability,
   isGlossUnit,
@@ -7,7 +9,7 @@ import {
   SAMPLE_SENTENCE,
   type Sentence,
 } from "@kunten/core";
-import { ChromePromptAnalyzer, getPromptApiAvailability } from "../analyzers/chrome-prompt.ts";
+import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
 import { type GlossDisplayOptions, renderGloss } from "../gloss/render.ts";
 
 const AVAILABILITY_LABELS: Record<EngineAvailability, string> = {
@@ -24,7 +26,8 @@ const byId = <T extends HTMLElement>(id: string, type: { new (): T }): T => {
 };
 
 const ui = {
-  promptStatus: byId("prompt-status", HTMLElement),
+  engineName: byId("engine-name", HTMLElement),
+  engineStatus: byId("engine-status", HTMLElement),
   setup: byId("setup", HTMLDivElement),
   setupButton: byId("setup-button", HTMLButtonElement),
   progress: byId("download-progress", HTMLProgressElement),
@@ -43,7 +46,9 @@ const ui = {
   rawJson: byId("raw-json", HTMLPreElement),
 };
 
-let analyzer: ChromePromptAnalyzer | undefined;
+/** 使う解析エンジン。差し替えるときはここだけ変える */
+const engine: AnalyzerEngine = chromePromptEngine;
+let analyzer: Analyzer | undefined;
 let current: Sentence | undefined;
 
 const readDisplayOptions = (): GlossDisplayOptions => {
@@ -91,9 +96,9 @@ const showSentence = (sentence: Sentence): void => {
   ui.raw.hidden = false;
 };
 
-const applyPromptAvailability = (availability: EngineAvailability): void => {
-  ui.promptStatus.textContent = AVAILABILITY_LABELS[availability];
-  ui.promptStatus.dataset.state = availability;
+const applyAvailability = (availability: EngineAvailability): void => {
+  ui.engineStatus.textContent = AVAILABILITY_LABELS[availability];
+  ui.engineStatus.dataset.state = availability;
   ui.setup.hidden = availability === "unavailable" || analyzer !== undefined;
   ui.setupButton.textContent = availability === "available" ? "解析を始める" : "モデルを準備する";
   ui.analyzeButton.disabled = analyzer === undefined;
@@ -105,10 +110,10 @@ const errorMessage = (error: unknown): string =>
 /** 状態を確認できなければ、使えないものとして扱い理由を出す */
 const refreshStatus = async (): Promise<void> => {
   try {
-    applyPromptAvailability(await getPromptApiAvailability());
+    applyAvailability(await engine.availability());
   } catch (error) {
-    applyPromptAvailability("unavailable");
-    showMessage(`Prompt API の状態を確認できなかった: ${errorMessage(error)}`);
+    applyAvailability("unavailable");
+    showMessage(`${engine.name} の状態を確認できなかった: ${errorMessage(error)}`);
   }
 };
 
@@ -117,7 +122,7 @@ ui.setupButton.addEventListener("click", async () => {
   ui.progress.hidden = false;
   showMessage("モデルを準備している");
   try {
-    analyzer = await ChromePromptAnalyzer.create({
+    analyzer = await engine.create({
       onDownloadProgress: (loaded) => {
         ui.progress.value = loaded;
       },
@@ -172,5 +177,6 @@ for (const input of document.querySelectorAll<HTMLInputElement>('input[name="uni
 ui.showGrammar.addEventListener("change", applyVisibility);
 ui.showJapanese.addEventListener("change", applyVisibility);
 
+ui.engineName.textContent = engine.name;
 ui.sentence.value = SAMPLE_SENTENCE;
 void refreshStatus();
