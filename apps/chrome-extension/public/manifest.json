@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "English Learning",
+  "version": "0.0.0",
+  "description": "英文の直下に語彙と文法を対比表示する英語学習拡張",
+  "minimum_chrome_version": "138",
+  "action": {
+    "default_title": "English Learning を開く"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  }
+}

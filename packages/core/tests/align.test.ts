@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { alignSentence } from "../src/align.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import type { SentenceDraft } from "../src/types.ts";
+
+const draftOf = (...texts: string[]): SentenceDraft => ({
+  chunks: texts.map((text) => ({ text, meaning: "訳", role: "other", words: [] })),
+  translation: "訳",
+  explanation: "説明",
+});
+
+describe("alignSentence", () => {
+  it("chunk に原文上の位置を付ける", () => {
+    const result = alignSentence(SAMPLE_SENTENCE, SAMPLE_DRAFT);
+    assert.ok(result.ok);
+    const spans = result.value.chunks.map(({ start, end }) => [start, end]);
+    assert.deepEqual(spans, [
+      [0, 11],
+      [12, 23],
+      [24, 33],
+      [34, 42],
+    ]);
+    for (const chunk of result.value.chunks) {
+      assert.equal(SAMPLE_SENTENCE.slice(chunk.start, chunk.end), chunk.text);
+    }
+  });
+
+  it("同じ語が繰り返し出ても前から順に対応付ける", () => {
+    const result = alignSentence("it is what it is", draftOf("it is", "what", "it is"));
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.chunks.map(({ start }) => start),
+      [0, 6, 11],
+    );
+  });
+
+  it("大文字小文字が違っても原文の表記で対応付ける", () => {
+    const result = alignSentence("The API", draftOf("the api"));
+    assert.ok(result.ok);
+    assert.equal(result.value.chunks[0]?.text, "The API");
+  });
+
+  it("原文にない chunk があれば失敗する", () => {
+    const result = alignSentence("The API", draftOf("The", "SDK"));
+    assert.deepEqual(result, {
+      ok: false,
+      error: 'chunks[1] "SDK" が原文の 3 文字目以降に見つからない',
+    });
+  });
+
+  it("語順が入れ替わっていれば失敗する", () => {
+    const result = alignSentence("read the docs", draftOf("the docs", "read"));
+    assert.equal(result.ok, false);
+  });
+});

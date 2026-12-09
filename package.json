@@ -1,0 +1,28 @@
+{
+  "name": "english-learning",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "pnpm --filter @english-learning/chrome-extension build",
+    "dev": "pnpm --filter @english-learning/chrome-extension dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "biome check .",
+    "check:fix": "biome check --write ."
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.18",
+      "onFail": "error"
+    }
+  },
+  "packageManager": "pnpm@12.25.1",
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.10",
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
