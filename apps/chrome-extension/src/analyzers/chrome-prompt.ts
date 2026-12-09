@@ -10,7 +10,7 @@ import {
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
   SYSTEM_PROMPT,
-} from "@english-learning/core";
+} from "@kunten/core";
 
 const LANGUAGE_OPTIONS = {
   expectedInputs: [{ type: "text", languages: ["en"] }],

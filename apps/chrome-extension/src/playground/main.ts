@@ -6,7 +6,7 @@ import {
   SAMPLE_DRAFT,
   SAMPLE_SENTENCE,
   type Sentence,
-} from "@english-learning/core";
+} from "@kunten/core";
 import { ChromePromptAnalyzer, getPromptApiAvailability } from "../analyzers/chrome-prompt.ts";
 import { type GlossDisplayOptions, renderGloss } from "../gloss/render.ts";
 

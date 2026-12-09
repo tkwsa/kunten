@@ -1,4 +1,4 @@
-import type { EngineAvailability } from "@english-learning/core";
+import type { EngineAvailability } from "@kunten/core";
 
 const TRANSLATOR_OPTIONS = { sourceLanguage: "en", targetLanguage: "ja" } as const;
 

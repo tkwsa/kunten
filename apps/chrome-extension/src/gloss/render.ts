@@ -1,4 +1,4 @@
-import { buildGlossColumns, type GlossUnit, type Sentence } from "@english-learning/core";
+import { buildGlossColumns, type GlossUnit, type Sentence } from "@kunten/core";
 
 export type GlossDisplayOptions = {
   unit: GlossUnit;

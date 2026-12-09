@@ -1,10 +1,10 @@
 {
-  "name": "english-learning",
+  "name": "kunten",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "pnpm --filter @english-learning/chrome-extension build",
-    "dev": "pnpm --filter @english-learning/chrome-extension dev",
+    "build": "pnpm --filter @kunten/chrome-extension build",
+    "dev": "pnpm --filter @kunten/chrome-extension dev",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "lint": "biome lint .",

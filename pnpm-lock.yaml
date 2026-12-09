@@ -197,7 +197,7 @@ importers:
 
   apps/chrome-extension:
     dependencies:
-      '@english-learning/core':
+      '@kunten/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:
