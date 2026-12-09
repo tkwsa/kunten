@@ -1,5 +1,11 @@
 @import "../gloss/gloss.css";
 
+/* display を指定したクラスより hidden 属性を優先する */
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden 属性はどの display 指定よりも優先させたい */
+  display: none !important;
+}
+
 :root {
   color-scheme: light dark;
   font-family: system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif;

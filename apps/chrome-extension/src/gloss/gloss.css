@@ -36,13 +36,14 @@
   opacity: 0.6;
 }
 
+/* オフにした行は詰める。Web ページに差し込んだとき元の行間を広げないため */
 .gloss:not([data-show-grammar]) .gloss-label,
 .gloss:not([data-show-grammar]) .gloss-note {
-  visibility: hidden;
+  display: none;
 }
 
 .gloss:not([data-show-japanese]) .gloss-meaning {
-  visibility: hidden;
+  display: none;
 }
 
 /* 文の要素ごとの色分け (フレーズ単位) */

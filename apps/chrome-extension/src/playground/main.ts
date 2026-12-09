@@ -8,7 +8,6 @@ import {
   type Sentence,
 } from "@english-learning/core";
 import { ChromePromptAnalyzer, getPromptApiAvailability } from "../analyzers/chrome-prompt.ts";
-import { getTranslatorAvailability } from "../analyzers/translator.ts";
 import { type GlossDisplayOptions, renderGloss } from "../gloss/render.ts";
 
 const AVAILABILITY_LABELS: Record<EngineAvailability, string> = {
@@ -26,7 +25,6 @@ const byId = <T extends HTMLElement>(id: string, type: { new (): T }): T => {
 
 const ui = {
   promptStatus: byId("prompt-status", HTMLElement),
-  translatorStatus: byId("translator-status", HTMLElement),
   setup: byId("setup", HTMLDivElement),
   setupButton: byId("setup-button", HTMLButtonElement),
   progress: byId("download-progress", HTMLProgressElement),
@@ -85,13 +83,7 @@ const applyPromptAvailability = (availability: EngineAvailability): void => {
 };
 
 const refreshStatus = async (): Promise<void> => {
-  const [prompt, translator] = await Promise.all([
-    getPromptApiAvailability(),
-    getTranslatorAvailability(),
-  ]);
-  applyPromptAvailability(prompt);
-  ui.translatorStatus.textContent = AVAILABILITY_LABELS[translator];
-  ui.translatorStatus.dataset.state = translator;
+  applyPromptAvailability(await getPromptApiAvailability());
 };
 
 const errorMessage = (error: unknown): string =>
