@@ -5,11 +5,9 @@ import {
   type AnalyzerEngine,
   type EngineAvailability,
   type EngineSetupOptions,
-  SAMPLE_DRAFT,
-  SAMPLE_SENTENCE,
+  FEW_SHOT_MESSAGES,
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
-  SYSTEM_PROMPT,
   toSentence,
 } from "@kunten/core";
 
@@ -18,8 +16,6 @@ const LANGUAGE_OPTIONS = {
   expectedOutputs: [{ type: "text", languages: ["ja"] }],
 } satisfies LanguageModelCreateCoreOptions;
 
-const ENGINE_NAME = "Chrome Prompt API (Gemini Nano)";
-
 const isPromptApiSupported = (): boolean => "LanguageModel" in globalThis;
 
 const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
@@ -27,17 +23,13 @@ const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
 
 /** Chrome 内蔵の Gemini Nano (Prompt API) で英文を解析する */
 class ChromePromptAnalyzer implements Analyzer {
-  readonly name = ENGINE_NAME;
   readonly #base: LanguageModel;
 
   private constructor(base: LanguageModel) {
     this.#base = base;
   }
 
-  /**
-   * セッションを作る。モデルが未ダウンロードならダウンロードが始まるので、
-   * クリックなどのユーザー操作を起点に呼ぶこと
-   */
+  /** セッションを作る。モデルが未ダウンロードならダウンロードが始まる */
   static async create(options: EngineSetupOptions = {}): Promise<ChromePromptAnalyzer> {
     if (!isPromptApiSupported()) {
       throw new AnalyzeError("このブラウザでは Prompt API が使えない");
@@ -46,11 +38,7 @@ class ChromePromptAnalyzer implements Analyzer {
     const base = await LanguageModel.create({
       ...LANGUAGE_OPTIONS,
       ...(signal === undefined ? {} : { signal }),
-      initialPrompts: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: SAMPLE_SENTENCE },
-        { role: "assistant", content: JSON.stringify(SAMPLE_DRAFT) },
-      ],
+      initialPrompts: FEW_SHOT_MESSAGES,
       monitor: (monitor) => {
         monitor.addEventListener("downloadprogress", (event) => {
           onDownloadProgress?.(event.loaded);
@@ -87,7 +75,7 @@ class ChromePromptAnalyzer implements Analyzer {
 
 /** Chrome 内蔵の Gemini Nano (Prompt API) を使うエンジン */
 export const chromePromptEngine: AnalyzerEngine = {
-  name: ENGINE_NAME,
+  name: "Chrome Prompt API (Gemini Nano)",
   availability: getPromptApiAvailability,
-  create: (options) => ChromePromptAnalyzer.create(options),
+  create: ChromePromptAnalyzer.create,
 };

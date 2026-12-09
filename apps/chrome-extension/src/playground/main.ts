@@ -150,7 +150,7 @@ ui.form.addEventListener("submit", async (event) => {
   const startedAt = performance.now();
   try {
     showSentence(await analyzer.analyze(text));
-    showMessage(`${analyzer.name} で ${Math.round(performance.now() - startedAt)}ms`);
+    showMessage(`${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
   } catch (error) {
     showMessage(`解析できなかった: ${errorMessage(error)}`);
     if (error instanceof AnalyzeError && error.raw !== undefined) {

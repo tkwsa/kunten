@@ -14,7 +14,6 @@ export type AnalyzeOptions = {
 
 /** 英文1文を Sentence に解析する。準備済みのエンジンのインスタンス */
 export type Analyzer = {
-  readonly name: string;
   analyze(text: string, options?: AnalyzeOptions): Promise<Sentence>;
   destroy(): void;
 };

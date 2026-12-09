@@ -9,6 +9,6 @@ export {
   toSentence,
 } from "./analyzer.ts";
 export { buildGlossColumns, type GlossUnit, isGlossUnit } from "./gloss.ts";
-export { SAMPLE_DRAFT, SAMPLE_SENTENCE, SYSTEM_PROMPT } from "./prompt.ts";
-export { parseSentenceDraft, SENTENCE_DRAFT_SCHEMA } from "./schema.ts";
+export { FEW_SHOT_MESSAGES, type PromptMessages, SAMPLE_DRAFT, SAMPLE_SENTENCE } from "./prompt.ts";
+export { SENTENCE_DRAFT_SCHEMA } from "./schema.ts";
 export * from "./types.ts";

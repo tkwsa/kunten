@@ -1,5 +1,11 @@
 import type { SentenceDraft } from "./types.ts";
 
+/** 会話のメッセージ。system は先頭に1つだけ置く */
+export type PromptMessages = [
+  { role: "system"; content: string },
+  ...{ role: "user" | "assistant"; content: string }[],
+];
+
 /** few-shot の例と playground のサンプルを兼ねる1文 */
 export const SAMPLE_SENTENCE = "The service is designed to handle requests.";
 
@@ -59,3 +65,10 @@ Rules:
 - "translation" is a natural Japanese translation of the whole sentence.
 - "explanation" briefly explains the sentence structure in Japanese.
 Respond with JSON only.`;
+
+/** 会話の最初に入れるメッセージ。システムプロンプトとお手本の1往復で、どのエンジンでも同じものを使う */
+export const FEW_SHOT_MESSAGES: PromptMessages = [
+  { role: "system", content: SYSTEM_PROMPT },
+  { role: "user", content: SAMPLE_SENTENCE },
+  { role: "assistant", content: JSON.stringify(SAMPLE_DRAFT) },
+];
