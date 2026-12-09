@@ -72,6 +72,15 @@ const applyVisibility = (): void => {
   line?.toggleAttribute("data-show-japanese", ui.showJapanese.checked);
 };
 
+/** 前の文の結果を消す。失敗したときに前の文の結果が残って、どの入力の結果か紛らわしくなるのを防ぐ */
+const clearResult = (): void => {
+  current = undefined;
+  ui.result.replaceChildren();
+  ui.summary.hidden = true;
+  ui.rawJson.textContent = "";
+  ui.raw.hidden = true;
+};
+
 const showSentence = (sentence: Sentence): void => {
   current = sentence;
   renderGlossLine();
@@ -90,12 +99,18 @@ const applyPromptAvailability = (availability: EngineAvailability): void => {
   ui.analyzeButton.disabled = analyzer === undefined;
 };
 
-const refreshStatus = async (): Promise<void> => {
-  applyPromptAvailability(await getPromptApiAvailability());
-};
-
 const errorMessage = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
+
+/** 状態を確認できなければ、使えないものとして扱い理由を出す */
+const refreshStatus = async (): Promise<void> => {
+  try {
+    applyPromptAvailability(await getPromptApiAvailability());
+  } catch (error) {
+    applyPromptAvailability("unavailable");
+    showMessage(`Prompt API の状態を確認できなかった: ${errorMessage(error)}`);
+  }
+};
 
 ui.setupButton.addEventListener("click", async () => {
   ui.setupButton.disabled = true;
@@ -123,6 +138,9 @@ ui.form.addEventListener("submit", async (event) => {
   const text = ui.sentence.value.trim();
   if (text === "") return;
   ui.analyzeButton.disabled = true;
+  // 解析中にサンプルを出すと、あとから終わった解析結果で上書きされる
+  ui.sampleButton.disabled = true;
+  clearResult();
   showMessage("解析中");
   const startedAt = performance.now();
   try {
@@ -136,6 +154,7 @@ ui.form.addEventListener("submit", async (event) => {
     }
   } finally {
     ui.analyzeButton.disabled = false;
+    ui.sampleButton.disabled = false;
   }
 });
 

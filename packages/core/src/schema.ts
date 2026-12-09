@@ -62,13 +62,20 @@ const readString = (obj: JsonObject, key: string, path: string): Result<string> 
   return { ok: true, value: value.trim() };
 };
 
+/** 空文字を許す文字列。スキーマでは空を禁止していないので、冠詞などで訳が空になりうる */
+const readPossiblyEmptyString = (obj: JsonObject, key: string, path: string): Result<string> => {
+  const value = obj[key];
+  if (typeof value !== "string") return { ok: false, error: `${path}.${key} は文字列が必要` };
+  return { ok: true, value: value.trim() };
+};
+
 const parseWord = (value: unknown, path: string): Result<Word> => {
   if (!isObject(value)) return { ok: false, error: `${path} はオブジェクトが必要` };
   const text = readString(value, "text", path);
   if (!text.ok) return text;
   const lemma = readString(value, "lemma", path);
   if (!lemma.ok) return lemma;
-  const meaning = readString(value, "meaning", path);
+  const meaning = readPossiblyEmptyString(value, "meaning", path);
   if (!meaning.ok) return meaning;
   if (!isOneOf(PARTS_OF_SPEECH, value.pos)) {
     return { ok: false, error: `${path}.pos が品詞タグではない: ${String(value.pos)}` };

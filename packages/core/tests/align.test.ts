@@ -5,7 +5,12 @@ import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
 import type { SentenceDraft } from "../src/types.ts";
 
 const draftOf = (...texts: string[]): SentenceDraft => ({
-  chunks: texts.map((text) => ({ text, meaning: "訳", role: "other", words: [] })),
+  chunks: texts.map((text) => ({
+    text,
+    meaning: "訳",
+    role: "other",
+    words: [{ text, lemma: text, meaning: "訳", pos: "X" }],
+  })),
   translation: "訳",
   explanation: "説明",
 });
@@ -39,6 +44,31 @@ describe("alignSentence", () => {
     const result = alignSentence("The API", draftOf("the api"));
     assert.ok(result.ok);
     assert.equal(result.value.chunks[0]?.text, "The API");
+  });
+
+  it("大文字小文字の違う同じ語が後ろにあっても、手前の出現に対応付ける", () => {
+    const result = alignSentence(
+      "The API returns the API key",
+      draftOf("the API", "returns", "the API key"),
+    );
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.chunks.map(({ text, start }) => [text, start]),
+      [
+        ["The API", 0],
+        ["returns", 8],
+        ["the API key", 16],
+      ],
+    );
+  });
+
+  it("小文字にすると文字数が変わる文字があれば、完全一致で対応付ける", () => {
+    const result = alignSentence("İstanbul is big", draftOf("İstanbul", "is big"));
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.chunks.map(({ start }) => start),
+      [0, 9],
+    );
   });
 
   it("原文にない chunk があれば失敗する", () => {

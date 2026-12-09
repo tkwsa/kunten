@@ -75,7 +75,7 @@ export class ChromePromptAnalyzer implements Analyzer {
     try {
       raw = await session.prompt(original, {
         responseConstraint: SENTENCE_DRAFT_SCHEMA,
-        // スキーマはシステムプロンプトで説明済みなので、入力トークンを節約する
+        // 構造はシステムプロンプトで説明し、制約付きデコードで強制するので、スキーマ自体はプロンプトに入れない
         omitResponseConstraintInput: true,
         ...(options.signal === undefined ? {} : { signal: options.signal }),
       });

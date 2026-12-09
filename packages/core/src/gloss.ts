@@ -1,7 +1,7 @@
 import { type ChunkRole, isOneOf, type PartOfSpeech, type Sentence } from "./types.ts";
 
 /** 対比表示の単位。フレーズ (chunk) ごとか単語ごとか */
-export const GLOSS_UNITS = ["phrase", "word"] as const;
+const GLOSS_UNITS = ["phrase", "word"] as const;
 
 export type GlossUnit = (typeof GLOSS_UNITS)[number];
 

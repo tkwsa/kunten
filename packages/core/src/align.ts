@@ -2,7 +2,9 @@ import type { Chunk, Result, Sentence, SentenceDraft } from "./types.ts";
 
 /**
  * cursor 以降で needle を探す。LLM が大文字小文字を変えて返すことがあるので、
- * 完全一致で見つからなければ大文字小文字を無視して探す
+ * 大文字小文字を無視して最初の出現を探す。完全一致を優先すると、文頭の "The" と
+ * 文中の "the" があるときに後ろへ飛んで、以降の chunk が見つからなくなる。
+ * toLowerCase で文字数が変わる文字 (İ など) を含むときは位置がずれるので、完全一致で探す
  */
 const findFrom = (
   haystack: string,
@@ -10,9 +12,10 @@ const findFrom = (
   needle: string,
   cursor: number,
 ): number => {
-  const exact = haystack.indexOf(needle, cursor);
-  if (exact !== -1) return exact;
-  return lowerHaystack.indexOf(needle.toLowerCase(), cursor);
+  const lowerNeedle = needle.toLowerCase();
+  const sameLength =
+    lowerHaystack.length === haystack.length && lowerNeedle.length === needle.length;
+  return sameLength ? lowerHaystack.indexOf(lowerNeedle, cursor) : haystack.indexOf(needle, cursor);
 };
 
 /**
@@ -22,7 +25,6 @@ const findFrom = (
  */
 export const alignSentence = (original: string, draft: SentenceDraft): Result<Sentence> => {
   const chunks: Chunk[] = [];
-  // toLowerCase は文字数を変えない前提 (英文が対象)。位置を original と共有できる
   const lowerOriginal = original.toLowerCase();
   let cursor = 0;
   for (const [index, chunk] of draft.chunks.entries()) {

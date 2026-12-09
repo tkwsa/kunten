@@ -29,6 +29,27 @@ describe("parseSentenceDraft", () => {
     assert.equal("grammar" in (result.value.chunks[0] ?? {}), false);
   });
 
+  it("単語の訳は空でも受け付ける", () => {
+    const raw = JSON.stringify({
+      chunks: [
+        {
+          text: "to run",
+          meaning: "走ること",
+          role: "other",
+          words: [
+            { text: "to", lemma: "to", meaning: "", pos: "PART" },
+            { text: "run", lemma: "run", meaning: "走る", pos: "VERB" },
+          ],
+        },
+      ],
+      translation: "走ること",
+      explanation: "to不定詞",
+    });
+    const result = parseSentenceDraft(raw);
+    assert.ok(result.ok);
+    assert.equal(result.value.chunks[0]?.words[0]?.meaning, "");
+  });
+
   it("JSON でなければ失敗する", () => {
     assert.deepEqual(parseSentenceDraft("not json"), {
       ok: false,
