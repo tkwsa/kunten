@@ -4,16 +4,25 @@ import { alignSentence } from "../src/align.ts";
 import { alignWords } from "../src/align-words.ts";
 import { buildGlossColumns } from "../src/gloss.ts";
 import { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "../src/sample-example.ts";
-import type { ChunkDraft, Sentence, WordsDraft } from "../src/types.ts";
+import type { ChunkDetail, ChunkDraft, Sentence, WordsDraft } from "../src/types.ts";
 
 /** chunk と単語を原文に対応付けた Sentence を作る。words を省くと単語の解析前の状態になる */
-const build = (original: string, chunks: ChunkDraft[], words?: WordsDraft): Sentence => {
-  const sentence = alignSentence(original, { chunks, translation: "訳", explanation: "説明" });
-  assert.ok(sentence.ok);
+const build = (
+  original: string,
+  chunks: (ChunkDraft & Partial<ChunkDetail>)[],
+  words?: WordsDraft,
+): Sentence => {
+  const aligned = alignSentence(original, { chunks });
+  assert.ok(aligned.ok);
+  // 役割は後から頼む解析で足すものだが、表示の試験では最初から付けておく
+  const sentence = {
+    ...aligned.value,
+    chunks: aligned.value.chunks.map((chunk, index) => ({ ...chunk, ...chunks[index] })),
+  };
   if (words === undefined) {
-    return sentence.value;
+    return sentence;
   }
-  const result = alignWords(sentence.value, words);
+  const result = alignWords(sentence, words);
   assert.ok(result.ok);
   return result.value;
 };

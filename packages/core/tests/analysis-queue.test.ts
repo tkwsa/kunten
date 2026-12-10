@@ -114,4 +114,15 @@ describe("AnalysisQueue", () => {
     assert.deepEqual(applied, ["ok:next"]);
     assert.deepEqual(requested, ["boom", "next", "boom"]);
   });
+
+  it("見えている area に後から足した文は、すぐ解析する", async () => {
+    const { requested, analyze } = recorder();
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
+    const area = {};
+    const applied: string[] = [];
+    await queue.setVisible(area, true);
+    await queue.add([jobOf(area, "late", applied)]);
+    assert.deepEqual(requested, ["late"]);
+    assert.deepEqual(applied, ["ok:late"]);
+  });
 });

@@ -44,7 +44,7 @@ function phraseColumn(chunk: Chunk): PlacedColumn {
   const column = {
     text: chunk.text,
     gloss: chunk.meaning,
-    label: ROLE_LABELS[chunk.role],
+    label: chunk.role === undefined ? undefined : ROLE_LABELS[chunk.role],
     kind: chunk.role,
     note: chunk.grammar,
   };

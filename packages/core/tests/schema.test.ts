@@ -1,31 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { firstPart } from "../src/examples.ts";
 import { SAMPLE_DRAFT } from "../src/sample-example.ts";
 import { parseSentenceDraft } from "../src/schema.ts";
 
 describe("parseSentenceDraft", () => {
   it("正しい JSON を SentenceDraft にする", () => {
-    const result = parseSentenceDraft(JSON.stringify(SAMPLE_DRAFT));
-    assert.deepEqual(result, { ok: true, value: SAMPLE_DRAFT });
+    const draft = firstPart(SAMPLE_DRAFT);
+    const result = parseSentenceDraft(JSON.stringify(draft));
+    assert.deepEqual(result, { ok: true, value: draft });
   });
 
-  it("空の grammar は落とし、前後の空白を除く", () => {
+  it("前後の空白を除き、chunk の区切りと訳のほかは捨てる", () => {
     const raw = JSON.stringify({
-      chunks: [
-        {
-          text: " Hello ",
-          meaning: "こんにちは",
-          role: "other",
-          grammar: "  ",
-        },
-      ],
-      translation: "こんにちは",
-      explanation: "挨拶",
+      chunks: [{ text: " Hello ", meaning: "こんにちは", role: "other" }],
     });
-    const result = parseSentenceDraft(raw);
-    assert.ok(result.ok);
-    assert.equal(result.value.chunks[0]?.text, "Hello");
-    assert.equal("grammar" in (result.value.chunks[0] ?? {}), false);
+    assert.deepEqual(parseSentenceDraft(raw), {
+      ok: true,
+      value: { chunks: [{ text: "Hello", meaning: "こんにちは" }] },
+    });
   });
 
   it("JSON でなければ失敗する", () => {
@@ -35,15 +28,8 @@ describe("parseSentenceDraft", () => {
     });
   });
 
-  it("不正な role を弾く", () => {
-    const draft = structuredClone(SAMPLE_DRAFT);
-    const raw = JSON.stringify(draft).replace('"subject"', '"actor"');
-    const result = parseSentenceDraft(raw);
-    assert.deepEqual(result, { ok: false, error: "chunks[0].role が不正: actor" });
-  });
-
   it("chunks が空なら失敗する", () => {
-    const raw = JSON.stringify({ chunks: [], translation: "a", explanation: "b" });
+    const raw = JSON.stringify({ chunks: [] });
     assert.deepEqual(parseSentenceDraft(raw), {
       ok: false,
       error: "chunks は1件以上の配列が必要",

@@ -1,8 +1,10 @@
 import { AnalysisQueue, type QueueJob, type SourceSentence, splitSentences } from "@kunten/core";
 import { type AnalyzeResponse, errorText } from "../messages.ts";
 import { annotateSentence } from "./annotate.ts";
+import { type DetailsQueue, detailsJob } from "./details.ts";
 import { findEnglishBlocks } from "./find-blocks.ts";
 import type { Panel } from "./panel.ts";
+import { Progress } from "./progress.ts";
 import { checkReady, requestAnalysis } from "./requests.ts";
 import { SummaryHost } from "./summary.ts";
 import { proseText } from "./text-source.ts";
@@ -11,11 +13,17 @@ import type { TextWrapper } from "./wrap.ts";
 /** 解析を進めているもの。閉じるときに止める */
 export type Running = { queue: AnalysisQueue<AnalyzeResponse>; observer: IntersectionObserver };
 
+/** ページに注釈を付けるのに使うもの。閉じるときに後片付けできるよう、呼ぶ側が持つ */
+export type PageParts = {
+  panel: Panel;
+  wrapper: TextWrapper;
+  summaries: SummaryHost[];
+  details: DetailsQueue;
+};
+
 /** ページの英文に注釈を付けていく。モデルの準備を確かめてから、見えている文から解析する */
 export async function annotatePage(
-  panel: Panel,
-  wrapper: TextWrapper,
-  summaries: SummaryHost[],
+  { panel, wrapper, summaries, details }: PageParts,
   isStopped: () => boolean,
 ): Promise<Running | undefined> {
   const notReady = await checkReady();
@@ -27,16 +35,7 @@ export async function annotatePage(
     panel.setProgress(notReady);
     return undefined;
   }
-  const count = { total: 0, done: 0, failed: 0 };
-  function settle(summary: SummaryHost, index: number, error: string | undefined): void {
-    count.done += 1;
-    if (error !== undefined) {
-      count.failed += 1;
-      summary.showError(index, error);
-    }
-    const failed = count.failed === 0 ? "" : `（${count.failed} 文は失敗）`;
-    panel.setProgress(`${count.total} 文中 ${count.done} 文を解析した${failed}`);
-  }
+  const progress = new Progress(panel);
   const queue = new AnalysisQueue<AnalyzeResponse>({
     analyze: requestAnalysis,
     onJobError(job, error) {
@@ -48,6 +47,7 @@ export async function annotatePage(
     function (entries) {
       for (const entry of entries) {
         void queue.setVisible(entry.target, entry.isIntersecting);
+        details.setVisible(entry.target, entry.isIntersecting);
       }
     },
     { rootMargin: "200px 0px" },
@@ -58,15 +58,16 @@ export async function annotatePage(
       text: source.text,
       apply(response) {
         if (!response.ok) {
-          settle(summary, index, response.error);
+          progress.settle(summary, index, response.error);
           return;
         }
         try {
-          annotateSentence(wrapper, block, source, response.sentence);
-          summary.showSentence(index, response.sentence);
-          settle(summary, index, undefined);
+          const pieces = annotateSentence(wrapper, block, source, response.sentence);
+          const apply = detailsJob(summary, index, pieces);
+          details.add({ area: block, text: source.text, apply }, response.sentence);
+          progress.settle(summary, index, undefined);
         } catch (error) {
-          settle(summary, index, errorText(error));
+          progress.settle(summary, index, errorText(error));
         }
       },
     };
@@ -78,14 +79,14 @@ export async function annotatePage(
     wrapper.prepare(block);
     const summary = new SummaryHost(block, sources.length);
     summaries.push(summary);
-    queue.add(
+    void queue.add(
       sources.map(function (source, index) {
         return jobFor(block, summary, source, index);
       }),
     );
     observer.observe(block);
-    count.total += sources.length;
+    progress.addTotal(sources.length);
   }
-  panel.setProgress(count.total === 0 ? "英文が見つからなかった" : `${count.total} 文を見つけた`);
+  progress.showFound();
   return { queue, observer };
 }

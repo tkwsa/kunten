@@ -1,9 +1,13 @@
+import type { Sentence } from "@kunten/core";
 import {
   ANALYZE,
+  ANALYZE_DETAILS,
   analyzeText,
+  detailsSentence,
   errorText,
   isStatusRequest,
   OFFSCREEN_ANALYZE,
+  OFFSCREEN_ANALYZE_DETAILS,
   OFFSCREEN_STATUS,
   STATUS,
 } from "./messages.ts";
@@ -63,7 +67,7 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 /** content script の依頼を offscreen document に渡す。失敗は error として返す */
-async function forward(message: { type: string; text?: string }): Promise<unknown> {
+async function forward(message: { type: string; text?: string; sentence?: Sentence }) {
   try {
     await ensureOffscreen();
     return await chrome.runtime.sendMessage(message);
@@ -80,6 +84,11 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
   const text = analyzeText(message, ANALYZE);
   if (text !== undefined) {
     void forward({ type: OFFSCREEN_ANALYZE, text }).then(sendResponse);
+    return true;
+  }
+  const sentence = detailsSentence(message, ANALYZE_DETAILS);
+  if (sentence !== undefined) {
+    void forward({ type: OFFSCREEN_ANALYZE_DETAILS, sentence }).then(sendResponse);
     return true;
   }
   if (isStatusRequest(message, STATUS)) {

@@ -1,0 +1,15 @@
+/** 解析の結果。成功か失敗かだけを見る */
+export type QueueResult = { ok: boolean };
+
+/** 1文の解析。area (ページのブロックなど) が見えているときに text を解析し、結果を apply に渡す */
+export type QueueJob<R extends QueueResult> = {
+  area: object;
+  text: string;
+  apply(result: R): void;
+};
+
+export type QueueHandlers<R extends QueueResult> = {
+  analyze(text: string): Promise<R>;
+  /** analyze が reject したときか、apply が例外を投げたとき。キューは止めずに次の文へ進む */
+  onJobError(job: QueueJob<R>, error: unknown): void;
+};

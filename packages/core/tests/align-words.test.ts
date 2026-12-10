@@ -9,8 +9,6 @@ import type { Sentence, WordsDraft } from "../src/types.ts";
 const sentenceOf = (original: string, ...chunkTexts: string[]): Sentence => {
   const result = alignSentence(original, {
     chunks: chunkTexts.map((text) => ({ text, meaning: "訳", role: "other" })),
-    translation: "訳",
-    explanation: "説明",
   });
   assert.ok(result.ok);
   return result.value;

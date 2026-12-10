@@ -56,37 +56,39 @@ export type WordDraft = {
 
 export type Word = WordDraft & Span;
 
-export type Chunk = Span & {
-  text: string;
-  meaning: string;
-  role: ChunkRole;
-  grammar?: string;
-  /** 単語の解析は別に頼むので、頼むまでは無い。当てられた単語だけが入る */
-  words?: Word[];
-};
+/** 最初の解析で決まる chunk の中身。区切りと訳だけ (出力を減らして速くするため) */
+export type ChunkDraft = { text: string; meaning: string };
 
+/** 後から頼む解析で決まる、chunk の役割と文法の注記 */
+export type ChunkDetail = { role: ChunkRole; grammar?: string };
+
+/** 役割・文法の注記・単語は、それぞれ別に頼むので、頼むまでは無い */
+export type Chunk = Span &
+  ChunkDraft &
+  Partial<ChunkDetail> & {
+    /** 当てられた単語だけが入る */
+    words?: Word[];
+  };
+
+/** 全文訳と文の構造は、役割と一緒に後から頼むので、頼むまでは無い */
 export type Sentence = {
   original: string;
   chunks: Chunk[];
+  translation?: string;
+  explanation?: string;
+};
+
+/** 最初の解析の結果。original 上の位置が付く前 */
+export type SentenceDraft = { chunks: ChunkDraft[] };
+
+/** 後から頼む解析の結果。chunk ごとの役割と注記、全文訳、文の構造 */
+export type DetailsDraft = {
+  chunks: ChunkDetail[];
   translation: string;
   explanation: string;
 };
 
-/** 解析エンジンが返す、original 上の位置が付く前の Chunk */
-export type ChunkDraft = Omit<Chunk, keyof Span | "words">;
-
-export type SentenceDraft = Omit<Sentence, "original" | "chunks"> & {
-  chunks: ChunkDraft[];
-};
-
 /** 単語の解析結果。chunk ごとに、その chunk の単語を並べる */
 export type WordsDraft = WordDraft[][];
-
-/** few-shot のお手本1件。原文と、その解析結果と、chunk ごとの単語 */
-export type Example = {
-  readonly sentence: string;
-  readonly draft: SentenceDraft;
-  readonly words: WordsDraft;
-};
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };

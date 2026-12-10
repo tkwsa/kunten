@@ -23,8 +23,9 @@ export class SummaryHost {
     style.textContent = SUMMARY_CSS;
     this.#rows = Array.from({ length: sentenceCount }, function () {
       const row = document.createElement("div");
-      row.className = "row";
       row.lang = "ja";
+      row.className = "row status";
+      row.textContent = "解析中";
       return row;
     });
     shadow.append(style, ...this.#rows);
@@ -34,11 +35,13 @@ export class SummaryHost {
   showSentence(index: number, sentence: Sentence): void {
     const translation = document.createElement("div");
     translation.className = "translation";
-    translation.textContent = sentence.translation;
+    translation.textContent = sentence.translation ?? "";
     const explanation = document.createElement("div");
     explanation.className = "explanation";
-    explanation.textContent = sentence.explanation;
-    this.#rows[index]?.replaceChildren(translation, explanation);
+    explanation.textContent = sentence.explanation ?? "";
+    const row = this.#rows[index];
+    row?.replaceChildren(translation, explanation);
+    row?.classList.remove("status");
   }
 
   showError(index: number, error: string): void {
