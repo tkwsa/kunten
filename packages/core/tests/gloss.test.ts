@@ -70,4 +70,39 @@ describe("buildGlossColumns", () => {
       ["Use", "a", "(", "cached", ")", "value", "."],
     );
   });
+
+  it("単語単位で飛ばした単語の原文は1回だけ残し、単語が全部飛んだ chunk はフレーズで出す", () => {
+    const result = alignSentence("It isn't ok", {
+      chunks: [
+        {
+          text: "It isn't",
+          meaning: "それは〜でない",
+          role: "predicate",
+          words: [
+            { text: "It", lemma: "it", meaning: "それ", pos: "PRON" },
+            { text: "is", lemma: "be", meaning: "である", pos: "AUX" },
+            { text: "not", lemma: "not", meaning: "ない", pos: "PART" },
+          ],
+        },
+        {
+          text: "ok",
+          meaning: "大丈夫",
+          role: "complement",
+          words: [{ text: "fine", lemma: "fine", meaning: "大丈夫", pos: "ADJ" }],
+        },
+      ],
+      translation: "大丈夫ではない。",
+      explanation: "否定文。",
+    });
+    assert.ok(result.ok);
+    assert.deepEqual(
+      buildGlossColumns(result.value, "word").map(({ text, gloss }) => [text, gloss]),
+      [
+        ["It", "それ"],
+        ["is", "である"],
+        ["n't", undefined],
+        ["ok", "大丈夫"],
+      ],
+    );
+  });
 });

@@ -67,8 +67,9 @@ function placeColumns(sentence: Sentence, unit: GlossUnit): PlacedColumn[] {
   if (unit === "phrase") {
     return sentence.chunks.map(phraseColumn);
   }
+  // 単語が全部合わなかった chunk は、訳が消えないようフレーズの列で出す
   return sentence.chunks.flatMap(function (chunk) {
-    return chunk.words.map(wordColumn);
+    return chunk.words.length === 0 ? [phraseColumn(chunk)] : chunk.words.map(wordColumn);
   });
 }
 

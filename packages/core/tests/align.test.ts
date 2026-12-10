@@ -125,33 +125,76 @@ describe("alignSentence", () => {
     );
   });
 
-  it("chunk の中にない単語は飛ばし、残りの単語は対応付ける", () => {
-    const draft: SentenceDraft = {
-      ...draftOf("read docs"),
-      chunks: [
-        {
-          text: "read",
-          meaning: "読む",
-          role: "predicate",
-          words: [
-            { text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" },
-            { text: "read", lemma: "read", meaning: "読む", pos: "VERB" },
-          ],
-        },
-        {
-          text: "docs",
-          meaning: "文書を",
-          role: "object",
-          words: [{ text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" }],
-        },
+  it("合わない単語は飛ばし、別の単語の途中には当てない", () => {
+    const cases: [string, string[], [string, number][]][] = [
+      // 原文にない単語
+      [
+        "read docs",
+        ["read", "the", "docs"],
+        [
+          ["read", 0],
+          ["docs", 5],
+        ],
       ],
-    };
-    const result = alignSentence("read docs", draft);
-    assert.ok(result.ok);
-    assert.deepEqual(
-      result.value.chunks.map((chunk) => chunk.words.map(({ text }) => text)),
-      [["read"], ["docs"]],
-    );
+      // 短縮形を展開された
+      [
+        "isn't it",
+        ["is", "not", "it"],
+        [
+          ["is", 0],
+          ["it", 6],
+        ],
+      ],
+      // chunk の外の句読点を足された
+      [
+        "read docs.",
+        ["read", "docs", "."],
+        [
+          ["read", 0],
+          ["docs", 5],
+        ],
+      ],
+      // "is" が "this" の中に当たらない
+      [
+        "it's this one",
+        ["it", "is", "this", "one"],
+        [
+          ["it", 0],
+          ["this", 5],
+          ["one", 10],
+        ],
+      ],
+      // "are" が "aware" の中に当たらない
+      [
+        "they're aware",
+        ["they", "are", "aware"],
+        [
+          ["they", 0],
+          ["aware", 8],
+        ],
+      ],
+    ];
+    for (const [original, texts, expected] of cases) {
+      const chunkText = original.replace(/\.$/, "");
+      const draft: SentenceDraft = {
+        ...draftOf(chunkText),
+        chunks: [
+          {
+            text: chunkText,
+            meaning: "訳",
+            role: "other",
+            words: texts.map((text) => ({ text, lemma: text, meaning: "訳", pos: "X" as const })),
+          },
+        ],
+      };
+      const result = alignSentence(original, draft);
+      assert.ok(result.ok);
+      assert.deepEqual(
+        result.value.chunks[0]?.words.map(({ text, start }) => [text, start]),
+        expected,
+        original,
+      );
+    }
   });
 
   it("語順が入れ替わっていれば失敗する", () => {
