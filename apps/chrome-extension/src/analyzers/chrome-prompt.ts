@@ -2,14 +2,13 @@ import {
   AnalyzeError,
   type AnalyzeOptions,
   type Analyzer,
-  alignSentence,
+  type AnalyzerEngine,
   type EngineAvailability,
-  parseSentenceDraft,
-  SAMPLE_DRAFT,
-  SAMPLE_SENTENCE,
+  type EngineSetupOptions,
+  FEW_SHOT_MESSAGES,
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
-  SYSTEM_PROMPT,
+  toSentence,
 } from "@kunten/core";
 
 const LANGUAGE_OPTIONS = {
@@ -17,33 +16,21 @@ const LANGUAGE_OPTIONS = {
   expectedOutputs: [{ type: "text", languages: ["ja"] }],
 } satisfies LanguageModelCreateCoreOptions;
 
-export type CreateChromePromptAnalyzerOptions = {
-  /** モデルのダウンロード進捗 (0〜1) */
-  onDownloadProgress?: (loaded: number) => void;
-  signal?: AbortSignal;
-};
-
 const isPromptApiSupported = (): boolean => "LanguageModel" in globalThis;
 
-export const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
+const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
   isPromptApiSupported() ? LanguageModel.availability(LANGUAGE_OPTIONS) : "unavailable";
 
 /** Chrome 内蔵の Gemini Nano (Prompt API) で英文を解析する */
-export class ChromePromptAnalyzer implements Analyzer {
-  readonly name = "Chrome Prompt API (Gemini Nano)";
+class ChromePromptAnalyzer implements Analyzer {
   readonly #base: LanguageModel;
 
   private constructor(base: LanguageModel) {
     this.#base = base;
   }
 
-  /**
-   * セッションを作る。モデルが未ダウンロードならダウンロードが始まるので、
-   * クリックなどのユーザー操作を起点に呼ぶこと
-   */
-  static async create(
-    options: CreateChromePromptAnalyzerOptions = {},
-  ): Promise<ChromePromptAnalyzer> {
+  /** セッションを作る。モデルが未ダウンロードならダウンロードが始まる */
+  static async create(options: EngineSetupOptions = {}): Promise<ChromePromptAnalyzer> {
     if (!isPromptApiSupported()) {
       throw new AnalyzeError("このブラウザでは Prompt API が使えない");
     }
@@ -51,11 +38,7 @@ export class ChromePromptAnalyzer implements Analyzer {
     const base = await LanguageModel.create({
       ...LANGUAGE_OPTIONS,
       ...(signal === undefined ? {} : { signal }),
-      initialPrompts: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: SAMPLE_SENTENCE },
-        { role: "assistant", content: JSON.stringify(SAMPLE_DRAFT) },
-      ],
+      initialPrompts: [...FEW_SHOT_MESSAGES],
       monitor: (monitor) => {
         monitor.addEventListener("downloadprogress", (event) => {
           onDownloadProgress?.(event.loaded);
@@ -82,14 +65,18 @@ export class ChromePromptAnalyzer implements Analyzer {
     } finally {
       session.destroy();
     }
-    const draft = parseSentenceDraft(raw);
-    if (!draft.ok) throw new AnalyzeError(`解析結果の形式が不正: ${draft.error}`, raw);
-    const sentence = alignSentence(original, draft.value);
-    if (!sentence.ok) throw new AnalyzeError(`原文と対応付けられない: ${sentence.error}`, raw);
-    return sentence.value;
+    return toSentence(original, raw);
   }
 
   destroy(): void {
     this.#base.destroy();
   }
 }
+
+/** Chrome 内蔵の Gemini Nano (Prompt API) を使うエンジン */
+export const chromePromptEngine: AnalyzerEngine = {
+  name: "Chrome Prompt API (Gemini Nano)",
+  description: "初回はモデルのダウンロードがある。処理は端末内で完結し、外部に送信しない。",
+  availability: getPromptApiAvailability,
+  create: (options) => ChromePromptAnalyzer.create(options),
+};
