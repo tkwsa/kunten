@@ -76,12 +76,14 @@ class ChromePromptAnalyzer implements Analyzer {
   destroy(): void {
     this.#destroyed = true;
     this.#base.destroy();
-    // 作っている途中なら、できてから壊す。作るのに失敗していれば壊すものはない
-    this.#wordBase?.then(
+    // 作っている途中なら、できてから壊す
+    void this.#wordBase?.then(
       function (session) {
         session.destroy();
       },
-      function () {},
+      function () {
+        // 作るのに失敗していれば壊すものはない。reject を拾わないと unhandled rejection になる
+      },
     );
     this.#wordBase = undefined;
   }

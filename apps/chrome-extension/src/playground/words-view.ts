@@ -48,10 +48,6 @@ async function runLoad(
       }
     }
     return undefined;
-  } finally {
-    if (inFlight?.controller.signal === signal) {
-      inFlight = undefined;
-    }
   }
 }
 
@@ -69,6 +65,13 @@ export function fetchWords(sentence: Sentence, prefix: string): Promise<Sentence
   }
   const controller = new AbortController();
   const promise = runLoad(load, sentence, controller.signal, prefix);
-  inFlight = { sentence, controller, promise };
+  const entry = { sentence, controller, promise };
+  inFlight = entry;
+  // 終わったら片付ける。finally は必ず非同期に走るので、loader が同期で失敗しても入れる前に消すことはない
+  void promise.finally(function () {
+    if (inFlight === entry) {
+      inFlight = undefined;
+    }
+  });
   return promise;
 }
