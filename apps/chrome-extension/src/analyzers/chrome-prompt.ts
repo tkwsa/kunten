@@ -16,6 +16,12 @@ const LANGUAGE_OPTIONS = {
   expectedOutputs: [{ type: "text", languages: ["ja"] }],
 } satisfies LanguageModelCreateCoreOptions;
 
+/**
+ * 同じ文で説明がブレないよう、毎回いちばん確率の高いトークンを選ばせる (topK 1 では temperature は効かない)。
+ * topK / temperature は拡張機能の中でだけ使える。Web ページ向けの samplingMode はまだ origin trial
+ */
+const SAMPLING_OPTIONS = { topK: 1, temperature: 1 } satisfies LanguageModelCreateCoreOptions;
+
 function isPromptApiSupported(): boolean {
   return "LanguageModel" in globalThis;
 }
@@ -40,6 +46,7 @@ class ChromePromptAnalyzer implements Analyzer {
     const { onDownloadProgress, signal } = options;
     const base = await LanguageModel.create({
       ...LANGUAGE_OPTIONS,
+      ...SAMPLING_OPTIONS,
       ...(signal === undefined ? {} : { signal }),
       initialPrompts: [...FEW_SHOT_MESSAGES],
       monitor(monitor) {

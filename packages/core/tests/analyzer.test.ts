@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { AnalyzeError, toSentence } from "../src/analyzer.ts";
-import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
 
 describe("toSentence", () => {
   it("生の出力を検証し、原文と対応付けた Sentence にする", () => {

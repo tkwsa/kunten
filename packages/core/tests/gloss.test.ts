@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignSentence } from "../src/align.ts";
 import { buildGlossColumns } from "../src/gloss.ts";
-import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
 import type { Sentence } from "../src/types.ts";
 
 const sample = (): Sentence => {
@@ -44,5 +44,64 @@ describe("buildGlossColumns", () => {
     );
     assert.equal(columns[2]?.note, "原形: be");
     assert.equal(columns[0]?.note, undefined);
+  });
+
+  it("単語単位では単語の間の原文も残す", () => {
+    const result = alignSentence("Use a (cached) value.", {
+      chunks: [
+        {
+          text: "Use a (cached) value",
+          meaning: "キャッシュされた値を使う",
+          role: "predicate",
+          words: [
+            { text: "Use", lemma: "use", meaning: "使う", pos: "VERB" },
+            { text: "a", lemma: "a", meaning: "1つの", pos: "DET" },
+            { text: "cached", lemma: "cache", meaning: "キャッシュされた", pos: "ADJ" },
+            { text: "value", lemma: "value", meaning: "値", pos: "NOUN" },
+          ],
+        },
+      ],
+      translation: "キャッシュされた値を使う。",
+      explanation: "命令文。",
+    });
+    assert.ok(result.ok);
+    assert.deepEqual(
+      buildGlossColumns(result.value, "word").map(({ text }) => text),
+      ["Use", "a", "(", "cached", ")", "value", "."],
+    );
+  });
+
+  it("単語単位で当てられない単語の原文は訳なしの列で1回だけ残し、単語が全部飛んだ chunk はフレーズで出す", () => {
+    const result = alignSentence("It isn't ok", {
+      chunks: [
+        {
+          text: "It isn't",
+          meaning: "それは〜でない",
+          role: "predicate",
+          words: [
+            { text: "It", lemma: "it", meaning: "それ", pos: "PRON" },
+            { text: "is", lemma: "be", meaning: "である", pos: "AUX" },
+            { text: "not", lemma: "not", meaning: "ない", pos: "PART" },
+          ],
+        },
+        {
+          text: "ok",
+          meaning: "大丈夫",
+          role: "complement",
+          words: [{ text: "fine", lemma: "fine", meaning: "大丈夫", pos: "ADJ" }],
+        },
+      ],
+      translation: "大丈夫ではない。",
+      explanation: "否定文。",
+    });
+    assert.ok(result.ok);
+    assert.deepEqual(
+      buildGlossColumns(result.value, "word").map(({ text, gloss }) => [text, gloss]),
+      [
+        ["It", "それ"],
+        ["isn't", undefined],
+        ["ok", "大丈夫"],
+      ],
+    );
   });
 });

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { SAMPLE_DRAFT } from "../src/prompt.ts";
+import { SAMPLE_DRAFT } from "../src/sample-example.ts";
 import { parseSentenceDraft } from "../src/schema.ts";
 
 describe("parseSentenceDraft", () => {

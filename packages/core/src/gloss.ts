@@ -1,4 +1,13 @@
-import { type ChunkRole, isOneOf, type PartOfSpeech, type Sentence } from "./types.ts";
+import { POS_LABELS, ROLE_LABELS } from "./gloss-labels.ts";
+import {
+  type Chunk,
+  type ChunkRole,
+  isOneOf,
+  type PartOfSpeech,
+  type Sentence,
+  type Span,
+  type Word,
+} from "./types.ts";
 
 /** 対比表示の単位。フレーズ (chunk) ごとか単語ごとか */
 const GLOSS_UNITS = ["phrase", "word"] as const;
@@ -22,70 +31,55 @@ type GlossColumn = {
   note?: string;
 };
 
-const ROLE_LABELS: Record<ChunkRole, string> = {
-  subject: "主語",
-  predicate: "述語",
-  object: "目的語",
-  complement: "補語",
-  modifier: "修飾語",
-  connector: "接続",
-  other: "その他",
-};
-
-const POS_LABELS: Record<PartOfSpeech, string> = {
-  ADJ: "形容詞",
-  ADP: "前置詞",
-  ADV: "副詞",
-  AUX: "助動詞",
-  CCONJ: "等位接続詞",
-  DET: "限定詞",
-  INTJ: "間投詞",
-  NOUN: "名詞",
-  NUM: "数詞",
-  PART: "不変化詞",
-  PRON: "代名詞",
-  PROPN: "固有名詞",
-  PUNCT: "句読点",
-  SCONJ: "従属接続詞",
-  SYM: "記号",
-  VERB: "動詞",
-  X: "その他",
-};
-
-/** chunk の間にある原文 (空白・句読点など) を表示用の列にする。空白だけなら捨てる */
+/** chunk や単語の間にある原文 (空白・句読点など) を表示用の列にする。空白だけなら捨てる */
 function gapColumn(text: string): GlossColumn[] {
-  return text.trim() === "" ? [] : [{ text: text.trim() }];
+  const trimmed = text.trim();
+  return trimmed === "" ? [] : [{ text: trimmed }];
 }
 
-/** Sentence を、英文の直下に注釈を並べるための列に変換する */
+/** 列と、その列が原文のどこにあたるか */
+type PlacedColumn = Span & { column: GlossColumn };
+
+function phraseColumn(chunk: Chunk): PlacedColumn {
+  const column = {
+    text: chunk.text,
+    gloss: chunk.meaning,
+    label: ROLE_LABELS[chunk.role],
+    kind: chunk.role,
+    note: chunk.grammar,
+  };
+  return { start: chunk.start, end: chunk.end, column };
+}
+
+function wordColumn(word: Word): PlacedColumn {
+  const sameAsLemma = word.lemma.toLowerCase() === word.text.toLowerCase();
+  const column = {
+    text: word.text,
+    gloss: word.meaning,
+    label: POS_LABELS[word.pos],
+    kind: word.pos,
+    note: sameAsLemma ? undefined : `原形: ${word.lemma}`,
+  };
+  return { start: word.start, end: word.end, column };
+}
+
+function placeColumns(sentence: Sentence, unit: GlossUnit): PlacedColumn[] {
+  if (unit === "phrase") {
+    return sentence.chunks.map(phraseColumn);
+  }
+  // 単語が全部合わなかった chunk は、訳が消えないようフレーズの列で出す
+  return sentence.chunks.flatMap(function (chunk) {
+    return chunk.words.length === 0 ? [phraseColumn(chunk)] : chunk.words.map(wordColumn);
+  });
+}
+
+/** Sentence を、英文の直下に注釈を並べるための列に変換する。列の間の原文も列にして残す */
 export function buildGlossColumns(sentence: Sentence, unit: GlossUnit): GlossColumn[] {
   const columns: GlossColumn[] = [];
   let cursor = 0;
-  for (const chunk of sentence.chunks) {
-    columns.push(...gapColumn(sentence.original.slice(cursor, chunk.start)));
-    if (unit === "phrase") {
-      columns.push({
-        text: chunk.text,
-        gloss: chunk.meaning,
-        label: ROLE_LABELS[chunk.role],
-        kind: chunk.role,
-        note: chunk.grammar,
-      });
-    } else {
-      for (const word of chunk.words) {
-        columns.push({
-          text: word.text,
-          gloss: word.meaning,
-          label: POS_LABELS[word.pos],
-          kind: word.pos,
-          note:
-            word.lemma.toLowerCase() === word.text.toLowerCase()
-              ? undefined
-              : `原形: ${word.lemma}`,
-        });
-      }
-    }
-    cursor = chunk.end;
+  for (const placed of placeColumns(sentence, unit)) {
+    columns.push(...gapColumn(sentence.original.slice(cursor, placed.start)), placed.column);
+    cursor = placed.end;
   }
   columns.push(...gapColumn(sentence.original.slice(cursor)));
   return columns;

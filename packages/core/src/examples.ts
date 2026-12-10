@@ -1,0 +1,9 @@
+import { RELATIVE_CLAUSE_EXAMPLE } from "./relative-clause-example.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "./sample-example.ts";
+import type { Example } from "./types.ts";
+
+/** few-shot に入れるお手本。句 (to不定詞) と節 (関係代名詞節) の書き分けを見せる */
+export const EXAMPLES: readonly Example[] = [
+  { sentence: SAMPLE_SENTENCE, draft: SAMPLE_DRAFT },
+  RELATIVE_CLAUSE_EXAMPLE,
+];
