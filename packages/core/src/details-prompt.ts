@@ -5,8 +5,9 @@ export const DETAILS_SYSTEM_PROMPT = `You are an English tutor for Japanese soft
 You are given an English sentence and its numbered phrases (chunks), one chunk per line, in the original word order.
 For each chunk, give its grammatical role and a grammar note, then translate and explain the whole sentence.
 Rules:
-- Return exactly one item per chunk, in the same order as the chunks.
-- "role" is the grammatical role of the chunk.
+- Return exactly one item per chunk, in the same order as the chunks. Do not split or merge the given chunks.
+- Copy each item's "text" exactly from its numbered line.
+- "role" is the grammatical role of that chunk as a whole.
 - "grammar" is a short Japanese note about notable grammar (passive, infinitive, relative clause, idiom...). Omit it when there is nothing notable.
 - "translation" is a natural Japanese translation of the whole sentence.
 - "explanation" is one or two Japanese sentences. First name the subject and the predicate, then explain the notable grammar with the same terms as "grammar".

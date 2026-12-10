@@ -51,8 +51,8 @@ describe("few-shot のお手本", () => {
       const sentence = toSentence(example.sentence, JSON.stringify(example.draft));
       const detailed = toSentenceWithDetails(sentence, assistant?.content ?? "");
       assert.deepEqual(
-        detailed.chunks.map(({ role, grammar }) =>
-          grammar === undefined ? { role } : { role, grammar },
+        detailed.chunks.map(({ text, role, grammar }) =>
+          grammar === undefined ? { text, role } : { text, role, grammar },
         ),
         detailsPart(example.draft).chunks,
       );

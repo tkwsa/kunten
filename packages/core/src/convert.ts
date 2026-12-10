@@ -1,7 +1,8 @@
 import { alignSentence } from "./align.ts";
 import { alignWords } from "./align-words.ts";
 import { AnalyzeError } from "./analyzer.ts";
-import { applyDetails, parseDetailsDraft } from "./details-schema.ts";
+import { applyDetails } from "./apply-details.ts";
+import { parseDetailsDraft } from "./details-schema.ts";
 import { parseSentenceDraft } from "./schema.ts";
 import type { Sentence } from "./types.ts";
 import { parseWordsDraft } from "./words-schema.ts";

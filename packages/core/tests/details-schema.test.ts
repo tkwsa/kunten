@@ -15,8 +15,8 @@ describe("parseDetailsDraft", () => {
   it("空の grammar は落とし、前後の空白を除く", () => {
     const raw = JSON.stringify({
       chunks: [
-        { role: "other", grammar: "  " },
-        { role: "subject", grammar: " 受動態 " },
+        { text: "a", role: "other", grammar: "  " },
+        { text: "b", role: "subject", grammar: " 受動態 " },
       ],
       translation: "訳",
       explanation: "説明",
@@ -24,8 +24,8 @@ describe("parseDetailsDraft", () => {
     const result = parseDetailsDraft(raw);
     assert.ok(result.ok);
     assert.deepEqual(result.value.chunks, [
-      { role: "other" },
-      { role: "subject", grammar: "受動態" },
+      { text: "a", role: "other" },
+      { text: "b", role: "subject", grammar: "受動態" },
     ]);
   });
 
@@ -65,5 +65,31 @@ describe("toSentenceWithDetails", () => {
         error.raw === raw &&
         error.message.startsWith("役割を chunk と対応付けられない: "),
     );
+  });
+
+  it("text が合わない chunk には役割を付けず、ほかの chunk と全文訳は足す", () => {
+    const details = detailsPart(SAMPLE_DRAFT);
+    const [first, second, ...rest] = details.chunks;
+    assert.ok(first && second);
+    // モデルが自分の区切りで数えて、2つ目から1つずれた
+    const shifted = [first, { ...second, text: "is" }, ...rest];
+    const raw = JSON.stringify({ ...details, chunks: shifted });
+    const result = toSentenceWithDetails(sentence(), raw);
+    assert.deepEqual(
+      result.chunks.map(({ role }) => role),
+      ["subject", undefined, "modifier", "object"],
+    );
+    assert.equal(result.chunks[1]?.grammar, undefined);
+    assert.equal(result.chunks[1]?.text, "is designed");
+    assert.equal(result.translation, SAMPLE_DRAFT.translation);
+  });
+
+  it("text の空白と大文字小文字の違いは無視する", () => {
+    const details = detailsPart(SAMPLE_DRAFT);
+    const loose = details.chunks.map((chunk) => ({ ...chunk, text: chunk.text.toUpperCase() }));
+    const raw = JSON.stringify({ ...details, chunks: loose });
+    const result = toSentenceWithDetails(sentence(), raw);
+    assert.equal(result.chunks[0]?.role, "subject");
+    assert.equal(result.chunks[0]?.text, "The service");
   });
 });

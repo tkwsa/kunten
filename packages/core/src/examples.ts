@@ -21,8 +21,8 @@ export function firstPart(full: FullDraft): SentenceDraft {
 /** お手本の解析のうち、後から頼む解析で返す部分 (役割と注記・全文訳・文の構造) */
 export function detailsPart(full: FullDraft): DetailsDraft {
   return {
-    chunks: full.chunks.map(function ({ role, grammar }) {
-      return grammar === undefined ? { role } : { role, grammar };
+    chunks: full.chunks.map(function ({ text, role, grammar }) {
+      return grammar === undefined ? { text, role } : { text, role, grammar };
     }),
     translation: full.translation,
     explanation: full.explanation,

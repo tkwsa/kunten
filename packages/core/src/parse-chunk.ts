@@ -1,5 +1,11 @@
 import { isObject, readString } from "./json-reader.ts";
-import { CHUNK_ROLES, type ChunkDetail, type ChunkDraft, isOneOf, type Result } from "./types.ts";
+import {
+  CHUNK_ROLES,
+  type ChunkDetailDraft,
+  type ChunkDraft,
+  isOneOf,
+  type Result,
+} from "./types.ts";
 
 /** 最初の解析の chunk 1件を検証して ChunkDraft にする */
 export function parseChunk(value: unknown, path: string): Result<ChunkDraft> {
@@ -17,10 +23,14 @@ export function parseChunk(value: unknown, path: string): Result<ChunkDraft> {
   return { ok: true, value: { text: text.value, meaning: meaning.value } };
 }
 
-/** 後から頼む解析の chunk 1件を検証して ChunkDetail にする。注記は空なら付けない */
-export function parseChunkDetail(value: unknown, path: string): Result<ChunkDetail> {
+/** 後から頼む解析の chunk 1件を検証して ChunkDetailDraft にする。注記は空なら付けない */
+export function parseChunkDetail(value: unknown, path: string): Result<ChunkDetailDraft> {
   if (!isObject(value)) {
     return { ok: false, error: `${path} はオブジェクトが必要` };
+  }
+  const text = readString(value, "text", path);
+  if (!text.ok) {
+    return text;
   }
   if (!isOneOf(CHUNK_ROLES, value.role)) {
     return { ok: false, error: `${path}.role が不正: ${String(value.role)}` };
@@ -31,6 +41,6 @@ export function parseChunkDetail(value: unknown, path: string): Result<ChunkDeta
       : undefined;
   return {
     ok: true,
-    value: { role: value.role, ...(grammar === undefined ? {} : { grammar }) },
+    value: { text: text.value, role: value.role, ...(grammar === undefined ? {} : { grammar }) },
   };
 }

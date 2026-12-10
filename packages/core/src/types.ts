@@ -81,9 +81,12 @@ export type Sentence = {
 /** 最初の解析の結果。original 上の位置が付く前 */
 export type SentenceDraft = { chunks: ChunkDraft[] };
 
+/** 後から頼む解析の chunk 1件。text はどの chunk の役割かの目印で、chunk の text を写させる */
+export type ChunkDetailDraft = ChunkDetail & { text: string };
+
 /** 後から頼む解析の結果。chunk ごとの役割と注記、全文訳、文の構造 */
 export type DetailsDraft = {
-  chunks: ChunkDetail[];
+  chunks: ChunkDetailDraft[];
   translation: string;
   explanation: string;
 };
