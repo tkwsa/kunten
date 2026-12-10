@@ -16,7 +16,6 @@ Rules:
 - "meaning" is a short Japanese gloss of the chunk that keeps the English word order.
 - "role" is the grammatical role of the chunk.
 - "grammar" is a short Japanese note about notable grammar (passive, infinitive, relative clause, idiom...). Omit it when there is nothing notable.
-- "words" lists every word in the chunk in order with its lemma, a short Japanese meaning and a Universal Dependencies POS tag. Copy each word's "text" exactly from the chunk. Do not add punctuation. Keep contractions as written ("don't" or "do" + "n't"); never rewrite them as "do not".
 - "translation" is a natural Japanese translation of the whole sentence.
 - "explanation" is one or two Japanese sentences. First name the subject and the predicate, then explain the notable grammar with the same terms as "grammar".
 Grammar terms (use Japanese school grammar):

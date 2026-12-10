@@ -2,15 +2,15 @@ import {
   AnalyzeError,
   type Analyzer,
   type AnalyzerEngine,
-  alignSentence,
   type EngineAvailability,
-  SAMPLE_DRAFT,
   SAMPLE_SENTENCE,
 } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
-import { bindDisplayControls, clearResult, showRawOutput, showSentence } from "./result-view.ts";
-import { applyAvailability, showError, showMessage } from "./status-view.ts";
+import { bindDisplayControls, clearResult, showSentence } from "./result-view.ts";
+import { sampleSentence } from "./sample.ts";
+import { applyAvailability, showError, showMessage, showRawOutput } from "./status-view.ts";
 import { ui } from "./ui.ts";
+import { setWordLoader } from "./words-view.ts";
 
 /** 使う解析エンジン。差し替えるときはここだけ変える */
 const engine: AnalyzerEngine = chromePromptEngine;
@@ -63,8 +63,8 @@ ui.form.addEventListener("submit", async function (event) {
   showMessage("解析中");
   const startedAt = performance.now();
   try {
-    showSentence(await analyzer.analyze(text));
-    showMessage(`${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
+    const sentence = await analyzer.analyze(text);
+    showSentence(sentence, `${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
   } catch (error) {
     showError("解析できなかった", error);
     if (error instanceof AnalyzeError && error.raw !== undefined) {
@@ -78,15 +78,16 @@ ui.form.addEventListener("submit", async function (event) {
 
 ui.sampleButton.addEventListener("click", function () {
   ui.sentence.value = SAMPLE_SENTENCE;
-  const sentence = alignSentence(SAMPLE_SENTENCE, SAMPLE_DRAFT);
-  if (!sentence.ok) {
-    throw new Error(sentence.error);
-  }
-  showSentence(sentence.value);
-  showMessage("サンプル (固定データ)");
+  showSentence(sampleSentence(), "サンプル (固定データ)");
 });
 
 bindDisplayControls();
+setWordLoader(function (sentence, signal) {
+  if (analyzer === undefined) {
+    return Promise.reject(new Error("モデルを準備していない"));
+  }
+  return analyzer.analyzeWords(sentence, { signal });
+});
 ui.engineName.textContent = engine.name;
 ui.engineDescription.textContent = engine.description;
 ui.sentence.value = SAMPLE_SENTENCE;

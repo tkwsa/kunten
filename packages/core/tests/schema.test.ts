@@ -17,7 +17,6 @@ describe("parseSentenceDraft", () => {
           meaning: "こんにちは",
           role: "other",
           grammar: "  ",
-          words: [{ text: "Hello", lemma: "hello", meaning: "こんにちは", pos: "INTJ" }],
         },
       ],
       translation: "こんにちは",
@@ -27,27 +26,6 @@ describe("parseSentenceDraft", () => {
     assert.ok(result.ok);
     assert.equal(result.value.chunks[0]?.text, "Hello");
     assert.equal("grammar" in (result.value.chunks[0] ?? {}), false);
-  });
-
-  it("単語の訳は空でも受け付ける", () => {
-    const raw = JSON.stringify({
-      chunks: [
-        {
-          text: "to run",
-          meaning: "走ること",
-          role: "other",
-          words: [
-            { text: "to", lemma: "to", meaning: "", pos: "PART" },
-            { text: "run", lemma: "run", meaning: "走る", pos: "VERB" },
-          ],
-        },
-      ],
-      translation: "走ること",
-      explanation: "to不定詞",
-    });
-    const result = parseSentenceDraft(raw);
-    assert.ok(result.ok);
-    assert.equal(result.value.chunks[0]?.words[0]?.meaning, "");
   });
 
   it("JSON でなければ失敗する", () => {
@@ -62,15 +40,6 @@ describe("parseSentenceDraft", () => {
     const raw = JSON.stringify(draft).replace('"subject"', '"actor"');
     const result = parseSentenceDraft(raw);
     assert.deepEqual(result, { ok: false, error: "chunks[0].role が不正: actor" });
-  });
-
-  it("不正な品詞タグを弾く", () => {
-    const raw = JSON.stringify(SAMPLE_DRAFT).replace('"DET"', '"ARTICLE"');
-    const result = parseSentenceDraft(raw);
-    assert.deepEqual(result, {
-      ok: false,
-      error: "chunks[0].words[0].pos が品詞タグではない: ARTICLE",
-    });
   });
 
   it("chunks が空なら失敗する", () => {

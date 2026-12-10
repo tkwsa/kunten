@@ -2,6 +2,15 @@ import type { Result } from "./types.ts";
 
 type JsonObject = { [key: string]: unknown };
 
+/** 文字列を JSON として読む。読めなければ失敗にする */
+export function parseJson(raw: string): Result<unknown> {
+  try {
+    return { ok: true, value: JSON.parse(raw) };
+  } catch {
+    return { ok: false, error: "JSON として解釈できない" };
+  }
+}
+
 export function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
