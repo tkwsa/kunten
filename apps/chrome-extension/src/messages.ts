@@ -13,7 +13,12 @@ export type StatusResponse = { availability: EngineAvailability };
 type Message = { type: string; text?: unknown };
 
 function isMessage(message: unknown): message is Message {
-  return typeof message === "object" && message !== null && "type" in message;
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    typeof message.type === "string"
+  );
 }
 
 /** 1文の解析の依頼なら、その文を返す */

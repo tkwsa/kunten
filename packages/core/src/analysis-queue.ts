@@ -10,8 +10,8 @@ export type QueueJob<R extends QueueResult> = {
 
 export type QueueHandlers<R extends QueueResult> = {
   analyze(text: string): Promise<R>;
-  /** apply が例外を投げたとき。キューは止めずに次の文へ進む */
-  onApplyError(job: QueueJob<R>, error: unknown): void;
+  /** analyze が reject したときか、apply が例外を投げたとき。キューは止めずに次の文へ進む */
+  onJobError(job: QueueJob<R>, error: unknown): void;
 };
 
 /**
@@ -35,7 +35,7 @@ export class AnalysisQueue<R extends QueueResult> {
     this.#jobs.push(...jobs);
   }
 
-  /** area が見えるようになったら、その文の解析を始める。終わるのを待つときは戻り値を待つ */
+  /** area が見えるようになったら、その文の解析を始める。戻り値は、実行中でなかったときだけ、その実行の終わりを待てる */
   setVisible(area: object, visible: boolean): Promise<void> {
     if (!visible) {
       this.#visible.delete(area);
@@ -67,11 +67,14 @@ export class AnalysisQueue<R extends QueueResult> {
     const result = this.#handlers.analyze(text);
     cache.set(text, result);
     // 失敗は残さない。準備前などの一時的な失敗が、同じ文で続かないようにする
-    void result.then(function (value) {
+    function forget(): void {
+      cache.delete(text);
+    }
+    result.then(function (value) {
       if (!value.ok) {
-        cache.delete(text);
+        forget();
       }
-    });
+    }, forget);
     return result;
   }
 
@@ -82,14 +85,15 @@ export class AnalysisQueue<R extends QueueResult> {
     this.#running = true;
     try {
       for (let job = this.#nextVisibleJob(); job !== undefined; job = this.#nextVisibleJob()) {
-        const result = await this.#analyze(job.text);
-        if (this.#stopped) {
-          return;
-        }
+        // analyze が reject したときも、apply の例外と同じく知らせて次の文へ進む
         try {
+          const result = await this.#analyze(job.text);
+          if (this.#stopped) {
+            return;
+          }
           job.apply(result);
         } catch (error) {
-          this.#handlers.onApplyError(job, error);
+          this.#handlers.onJobError(job, error);
         }
       }
     } finally {

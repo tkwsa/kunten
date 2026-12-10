@@ -3,7 +3,7 @@ import { type AnalyzeResponse, errorText } from "../messages.ts";
 import { annotateSentence } from "./annotate.ts";
 import { findEnglishBlocks } from "./find-blocks.ts";
 import type { Panel } from "./panel.ts";
-import { requestAnalysis, requestAvailability } from "./requests.ts";
+import { checkReady, requestAnalysis } from "./requests.ts";
 import { SummaryHost } from "./summary.ts";
 import { proseText } from "./text-source.ts";
 import type { TextWrapper } from "./wrap.ts";
@@ -16,12 +16,15 @@ export async function annotatePage(
   panel: Panel,
   wrapper: TextWrapper,
   summaries: SummaryHost[],
+  isStopped: () => boolean,
 ): Promise<Running | undefined> {
-  const availability = await requestAvailability();
-  if (availability !== "available") {
-    panel.setProgress(
-      "モデルの準備ができていない。オプションページで「モデルを準備する」を押してね",
-    );
+  const notReady = await checkReady();
+  // 確かめている間に閉じられていたら、ページに何も足さずに終える
+  if (isStopped()) {
+    return undefined;
+  }
+  if (notReady !== undefined) {
+    panel.setProgress(notReady);
     return undefined;
   }
   const count = { total: 0, done: 0, failed: 0 };
@@ -36,8 +39,8 @@ export async function annotatePage(
   }
   const queue = new AnalysisQueue<AnalyzeResponse>({
     analyze: requestAnalysis,
-    onApplyError(job, error) {
-      console.warn("Kunten: 注釈を付けられなかった", job.text, error);
+    onJobError(job, error) {
+      console.warn("Kunten: 解析か注釈に失敗した", job.text, error);
     },
   });
   // 画面に入る少し前から解析を始め、スクロールしたときに待つ時間を減らす

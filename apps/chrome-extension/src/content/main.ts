@@ -41,7 +41,9 @@ function startSession(): () => void {
     delete kunten[STOP_KEY];
   }
 
-  void annotatePage(panel, wrapper, summaries).then(function (result) {
+  void annotatePage(panel, wrapper, summaries, function () {
+    return stopped;
+  }).then(function (result) {
     // モデルの状態を確かめている間に閉じられていたら、始めたものをすぐ止める
     if (result !== undefined && stopped) {
       halt(result);

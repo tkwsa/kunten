@@ -26,8 +26,13 @@ function isProse(node: Node, block: Element): boolean {
   if (excluded !== null && block.contains(excluded)) {
     return false;
   }
-  // CSS で display: none にされたものも、ページには見えていないので数えない
-  return parent.checkVisibility();
+  // CSS で display: none にされたものも、ページには見えていないので数えない。
+  // display: contents の要素は box を持たず checkVisibility が false になるので、box を持つ祖先で見る
+  let box: Element = parent;
+  while (getComputedStyle(box).display === "contents" && box.parentElement !== null) {
+    box = box.parentElement;
+  }
+  return box.checkVisibility();
 }
 
 /**
@@ -56,4 +61,17 @@ export function proseText(block: Element): string {
       return node.data;
     })
     .join("");
+}
+
+/** [from, to) の両端の空白を外す。空白を囲みに入れると、囲みの端で空白が消えて語がくっつく */
+export function trimRange(data: string, from: number, to: number): [number, number] {
+  let start = from;
+  let end = to;
+  while (start < end && /\s/.test(data.charAt(start))) {
+    start += 1;
+  }
+  while (end > start && /\s/.test(data.charAt(end - 1))) {
+    end -= 1;
+  }
+  return [start, end];
 }

@@ -23,7 +23,7 @@ const jobOf = (area: object, text: string, applied: string[]): QueueJob<Result> 
 describe("AnalysisQueue", () => {
   it("見えている area の文だけを、追加した順に解析する", async () => {
     const { requested, analyze } = recorder();
-    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
     const top = {};
     const bottom = {};
     const applied: string[] = [];
@@ -37,7 +37,7 @@ describe("AnalysisQueue", () => {
 
   it("同じ文は1回だけ頼み、失敗した文は次に出てきたときに頼み直す", async () => {
     const { requested, analyze } = recorder(new Set(["bad"]));
-    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
     const area = {};
     const applied: string[] = [];
     queue.add(["same", "same", "bad", "bad"].map((text) => jobOf(area, text, applied)));
@@ -55,7 +55,7 @@ describe("AnalysisQueue", () => {
       await gate;
       return { ok: true, text };
     };
-    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
     const area = {};
     const applied: string[] = [];
     queue.add([jobOf(area, "late", applied), jobOf(area, "never", applied)]);
@@ -71,7 +71,7 @@ describe("AnalysisQueue", () => {
     const errors: string[] = [];
     const queue = new AnalysisQueue<Result>({
       analyze,
-      onApplyError: (job) => errors.push(job.text),
+      onJobError: (job) => errors.push(job.text),
     });
     const area = {};
     const applied: string[] = [];
@@ -86,5 +86,32 @@ describe("AnalysisQueue", () => {
     await queue.setVisible(area, true);
     assert.deepEqual(errors, ["broken"]);
     assert.deepEqual(applied, ["ok:next"]);
+  });
+
+  it("analyze が reject しても次の文へ進み、その文は次に出てきたときに頼み直す", async () => {
+    const requested: string[] = [];
+    const analyze = async (text: string): Promise<Result> => {
+      requested.push(text);
+      if (text === "boom") {
+        throw new Error("通信に失敗");
+      }
+      return { ok: true, text };
+    };
+    const errors: string[] = [];
+    const queue = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: (job) => errors.push(job.text),
+    });
+    const area = {};
+    const applied: string[] = [];
+    queue.add([
+      jobOf(area, "boom", applied),
+      jobOf(area, "next", applied),
+      jobOf(area, "boom", applied),
+    ]);
+    await queue.setVisible(area, true);
+    assert.deepEqual(errors, ["boom", "boom"]);
+    assert.deepEqual(applied, ["ok:next"]);
+    assert.deepEqual(requested, ["boom", "next", "boom"]);
   });
 });

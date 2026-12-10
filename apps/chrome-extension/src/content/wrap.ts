@@ -1,17 +1,4 @@
-import { CHUNK_ATTR, FLOW_ATTR, proseTextNodes } from "./text-source.ts";
-
-/** [from, to) の両端の空白を外す。空白を囲みに入れると、囲みの端で空白が消えて語がくっつく */
-function trimRange(data: string, from: number, to: number): [number, number] {
-  let start = from;
-  let end = to;
-  while (start < end && /\s/.test(data.charAt(start))) {
-    start += 1;
-  }
-  while (end > start && /\s/.test(data.charAt(end - 1))) {
-    end -= 1;
-  }
-  return [start, end];
-}
+import { CHUNK_ATTR, FLOW_ATTR, proseTextNodes, trimRange } from "./text-source.ts";
 
 /**
  * ページの原文を囲み、閉じたときに元どおりに戻す。分けたテキストノードを覚えておき、
@@ -23,16 +10,28 @@ export class TextWrapper {
   readonly #wrapped: HTMLElement[] = [];
   readonly #flows: HTMLElement[] = [];
 
-  /** flex / grid の block では、空白だけのテキストが描かれず語がくっつくので、中身を inline の span に入れる */
+  /**
+   * flex / grid の block では、直下の空白だけのテキストが描かれず語がくっつく。
+   * 直下のテキストの連なり (もともと1つの匿名の flex item) だけを inline の span に包み、子要素の並びは変えない
+   */
   prepare(block: Element): void {
     if (!/flex|grid/.test(getComputedStyle(block).display)) {
       return;
     }
-    const flow = document.createElement("span");
-    flow.setAttribute(FLOW_ATTR, "");
-    flow.append(...block.childNodes);
-    block.append(flow);
-    this.#flows.push(flow);
+    let flow: HTMLElement | undefined;
+    for (const node of [...block.childNodes]) {
+      if (!(node instanceof Text)) {
+        flow = undefined;
+        continue;
+      }
+      if (flow === undefined) {
+        flow = document.createElement("span");
+        flow.setAttribute(FLOW_ATTR, "");
+        node.before(flow);
+        this.#flows.push(flow);
+      }
+      flow.append(node);
+    }
   }
 
   #split(node: Text, offset: number): Text {

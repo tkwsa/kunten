@@ -21,6 +21,7 @@ chrome.action.onClicked.addListener(function (tab) {
   chrome.scripting.executeScript({ target: { tabId }, files: ["content.js"] }).then(
     function () {
       void chrome.action.setBadgeText({ tabId, text: "" });
+      void chrome.action.setTitle({ tabId, title: "Kunten をこのページで使う" });
     },
     function () {
       void chrome.action.setBadgeText({ tabId, text: "×" });

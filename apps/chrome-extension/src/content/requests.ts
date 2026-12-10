@@ -16,27 +16,29 @@ export async function requestAnalysis(text: string): Promise<AnalyzeResponse> {
   }
 }
 
-const AVAILABILITIES: readonly EngineAvailability[] = [
-  "available",
-  "downloadable",
-  "downloading",
-  "unavailable",
-];
+const NOT_READY: Record<Exclude<EngineAvailability, "available">, string> = {
+  downloadable: "モデルの準備ができていない。オプションページで「モデルを読み込む」を押してね",
+  downloading: "モデルをダウンロードしているところ。終わったらもう一度ボタンを押してね",
+  unavailable: "この端末・ブラウザでは、内蔵 AI のモデルを使えない",
+};
 
-/** モデルを使える状態か。確かめられなければ使えないものとして扱う */
-export async function requestAvailability(): Promise<EngineAvailability> {
+/** モデルを使える状態か確かめる。使えなければ、パネルに出す理由を返す */
+export async function checkReady(): Promise<string | undefined> {
+  let response: unknown;
   try {
-    const response: unknown = await chrome.runtime.sendMessage({ type: STATUS });
-    const value =
-      typeof response === "object" && response !== null && "availability" in response
-        ? response.availability
-        : undefined;
-    return (
-      AVAILABILITIES.find(function (availability) {
-        return availability === value;
-      }) ?? "unavailable"
-    );
-  } catch {
-    return "unavailable";
+    response = await chrome.runtime.sendMessage({ type: STATUS });
+  } catch (error) {
+    return `モデルの状態を確かめられなかった: ${errorText(error)}`;
   }
+  const value =
+    typeof response === "object" && response !== null && "availability" in response
+      ? response.availability
+      : undefined;
+  if (value === "available") {
+    return undefined;
+  }
+  if (value === "downloadable" || value === "downloading" || value === "unavailable") {
+    return NOT_READY[value];
+  }
+  return "モデルの状態の応答の形が不正";
 }

@@ -36,7 +36,11 @@ async function analyze(text: string): Promise<AnalyzeResponse> {
 }
 
 async function status(): Promise<StatusResponse> {
-  return { availability: await chromePromptEngine.availability() };
+  try {
+    return { availability: await chromePromptEngine.availability() };
+  } catch {
+    return { availability: "unavailable" };
+  }
 }
 
 chrome.runtime.onMessage.addListener(function (message, _sender, sendResponse) {
