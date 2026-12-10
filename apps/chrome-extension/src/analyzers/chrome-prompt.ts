@@ -6,21 +6,15 @@ import {
   type EngineAvailability,
   type EngineSetupOptions,
   FEW_SHOT_MESSAGES,
+  formatWordRequest,
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
   toSentence,
+  toSentenceWithWords,
+  WORD_FEW_SHOT_MESSAGES,
+  wordsSchema,
 } from "@kunten/core";
-
-const LANGUAGE_OPTIONS = {
-  expectedInputs: [{ type: "text", languages: ["en"] }],
-  expectedOutputs: [{ type: "text", languages: ["ja"] }],
-} satisfies LanguageModelCreateCoreOptions;
-
-/**
- * 同じ文で説明がブレないよう、毎回いちばん確率の高いトークンを選ばせる (topK 1 では temperature は効かない)。
- * topK / temperature は拡張機能の中でだけ使える。Web ページ向けの samplingMode はまだ origin trial
- */
-const SAMPLING_OPTIONS = { topK: 1, temperature: 1 } satisfies LanguageModelCreateCoreOptions;
+import { createBaseSession, LANGUAGE_OPTIONS, promptOnce } from "./chrome-session.ts";
 
 function isPromptApiSupported(): boolean {
   return "LanguageModel" in globalThis;
@@ -33,6 +27,8 @@ async function getPromptApiAvailability(): Promise<EngineAvailability> {
 /** Chrome 内蔵の Gemini Nano (Prompt API) で英文を解析する */
 class ChromePromptAnalyzer implements Analyzer {
   readonly #base: LanguageModel;
+  /** 単語のセッションは単語単位で表示するまで要らないので、初めて使うときに作る */
+  #wordBase: Promise<LanguageModel> | undefined;
 
   private constructor(base: LanguageModel) {
     this.#base = base;
@@ -43,43 +39,41 @@ class ChromePromptAnalyzer implements Analyzer {
     if (!isPromptApiSupported()) {
       throw new AnalyzeError("このブラウザでは Prompt API が使えない");
     }
-    const { onDownloadProgress, signal } = options;
-    const base = await LanguageModel.create({
-      ...LANGUAGE_OPTIONS,
-      ...SAMPLING_OPTIONS,
-      ...(signal === undefined ? {} : { signal }),
-      initialPrompts: [...FEW_SHOT_MESSAGES],
-      monitor(monitor) {
-        monitor.addEventListener("downloadprogress", function (event) {
-          onDownloadProgress?.(event.loaded);
-        });
-      },
-    });
-    return new ChromePromptAnalyzer(base);
+    return new ChromePromptAnalyzer(await createBaseSession(FEW_SHOT_MESSAGES, options));
   }
 
   async analyze(text: string, options: AnalyzeOptions = {}): Promise<Sentence> {
     const original = text.trim();
-    // 文ごとに会話履歴を持ち越さないよう、few-shot まで入ったセッションを複製して使う
-    const session = await this.#base.clone(
-      options.signal === undefined ? {} : { signal: options.signal },
-    );
-    let raw: string;
-    try {
-      raw = await session.prompt(original, {
-        responseConstraint: SENTENCE_DRAFT_SCHEMA,
-        // 構造はシステムプロンプトで説明し、制約付きデコードで強制するので、スキーマ自体はプロンプトに入れない
-        omitResponseConstraintInput: true,
-        ...(options.signal === undefined ? {} : { signal: options.signal }),
-      });
-    } finally {
-      session.destroy();
-    }
+    const raw = await promptOnce(this.#base, original, SENTENCE_DRAFT_SCHEMA, options);
     return toSentence(original, raw);
+  }
+
+  async #getWordBase(): Promise<LanguageModel> {
+    this.#wordBase ??= createBaseSession(WORD_FEW_SHOT_MESSAGES);
+    try {
+      return await this.#wordBase;
+    } catch (error) {
+      // 作るのに失敗したら次に呼んだときに作り直す
+      this.#wordBase = undefined;
+      throw error;
+    }
+  }
+
+  async analyzeWords(sentence: Sentence, options: AnalyzeOptions = {}): Promise<Sentence> {
+    const chunkTexts = sentence.chunks.map(function (chunk) {
+      return chunk.text;
+    });
+    const input = formatWordRequest(sentence.original, chunkTexts);
+    const schema = wordsSchema(sentence.chunks.length);
+    const raw = await promptOnce(await this.#getWordBase(), input, schema, options);
+    return toSentenceWithWords(sentence, raw);
   }
 
   destroy(): void {
     this.#base.destroy();
+    void this.#wordBase?.then(function (session) {
+      session.destroy();
+    });
   }
 }
 

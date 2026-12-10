@@ -61,7 +61,8 @@ export type Chunk = Span & {
   meaning: string;
   role: ChunkRole;
   grammar?: string;
-  words: Word[];
+  /** 単語の解析は別に頼むので、頼むまでは無い。当てられた単語だけが入る */
+  words?: Word[];
 };
 
 export type Sentence = {
@@ -72,13 +73,20 @@ export type Sentence = {
 };
 
 /** 解析エンジンが返す、original 上の位置が付く前の Chunk */
-export type ChunkDraft = Omit<Chunk, keyof Span | "words"> & { words: WordDraft[] };
+export type ChunkDraft = Omit<Chunk, keyof Span | "words">;
 
 export type SentenceDraft = Omit<Sentence, "original" | "chunks"> & {
   chunks: ChunkDraft[];
 };
 
-/** few-shot のお手本1件。原文と、その解析結果 */
-export type Example = { readonly sentence: string; readonly draft: SentenceDraft };
+/** 単語の解析結果。chunk ごとに、その chunk の単語を並べる */
+export type WordsDraft = WordDraft[][];
+
+/** few-shot のお手本1件。原文と、その解析結果と、chunk ごとの単語 */
+export type Example = {
+  readonly sentence: string;
+  readonly draft: SentenceDraft;
+  readonly words: WordsDraft;
+};
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };

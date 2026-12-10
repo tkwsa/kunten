@@ -1,12 +1,6 @@
-import { isObject, readString } from "./json-reader.ts";
+import { isObject, parseJson, readString } from "./json-reader.ts";
 import { parseChunk } from "./parse-chunk.ts";
-import {
-  CHUNK_ROLES,
-  type ChunkDraft,
-  PARTS_OF_SPEECH,
-  type Result,
-  type SentenceDraft,
-} from "./types.ts";
+import { CHUNK_ROLES, type ChunkDraft, type Result, type SentenceDraft } from "./types.ts";
 
 /** 解析エンジンの出力の JSON Schema。構造化出力に対応したエンジンに制約として渡す */
 export const SENTENCE_DRAFT_SCHEMA = {
@@ -22,23 +16,8 @@ export const SENTENCE_DRAFT_SCHEMA = {
           meaning: { type: "string" },
           role: { type: "string", enum: [...CHUNK_ROLES] },
           grammar: { type: "string" },
-          words: {
-            type: "array",
-            minItems: 1,
-            items: {
-              type: "object",
-              properties: {
-                text: { type: "string" },
-                lemma: { type: "string" },
-                meaning: { type: "string" },
-                pos: { type: "string", enum: [...PARTS_OF_SPEECH] },
-              },
-              required: ["text", "lemma", "meaning", "pos"],
-              additionalProperties: false,
-            },
-          },
         },
-        required: ["text", "meaning", "role", "words"],
+        required: ["text", "meaning", "role"],
         additionalProperties: false,
       },
     },
@@ -51,12 +30,11 @@ export const SENTENCE_DRAFT_SCHEMA = {
 
 /** 解析エンジンの出力 (JSON 文字列) を検証して SentenceDraft にする */
 export function parseSentenceDraft(raw: string): Result<SentenceDraft> {
-  let json: unknown;
-  try {
-    json = JSON.parse(raw);
-  } catch {
-    return { ok: false, error: "JSON として解釈できない" };
+  const parsed = parseJson(raw);
+  if (!parsed.ok) {
+    return parsed;
   }
+  const json = parsed.value;
   if (!isObject(json)) {
     return { ok: false, error: "ルートはオブジェクトが必要" };
   }

@@ -1,15 +1,24 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignSentence } from "../src/align.ts";
+import { alignWords } from "../src/align-words.ts";
 import { buildGlossColumns } from "../src/gloss.ts";
-import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
-import type { Sentence } from "../src/types.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "../src/sample-example.ts";
+import type { ChunkDraft, Sentence, WordsDraft } from "../src/types.ts";
 
-const sample = (): Sentence => {
-  const result = alignSentence(SAMPLE_SENTENCE, SAMPLE_DRAFT);
+/** chunk と単語を原文に対応付けた Sentence を作る。words を省くと単語の解析前の状態になる */
+const build = (original: string, chunks: ChunkDraft[], words?: WordsDraft): Sentence => {
+  const sentence = alignSentence(original, { chunks, translation: "訳", explanation: "説明" });
+  assert.ok(sentence.ok);
+  if (words === undefined) {
+    return sentence.value;
+  }
+  const result = alignWords(sentence.value, words);
   assert.ok(result.ok);
   return result.value;
 };
+
+const sample = (): Sentence => build(SAMPLE_SENTENCE, SAMPLE_DRAFT.chunks, SAMPLE_WORDS);
 
 describe("buildGlossColumns", () => {
   it("フレーズ単位では chunk ごとに訳と役割を並べ、句読点も残す", () => {
@@ -47,61 +56,52 @@ describe("buildGlossColumns", () => {
   });
 
   it("単語単位では単語の間の原文も残す", () => {
-    const result = alignSentence("Use a (cached) value.", {
-      chunks: [
-        {
-          text: "Use a (cached) value",
-          meaning: "キャッシュされた値を使う",
-          role: "predicate",
-          words: [
-            { text: "Use", lemma: "use", meaning: "使う", pos: "VERB" },
-            { text: "a", lemma: "a", meaning: "1つの", pos: "DET" },
-            { text: "cached", lemma: "cache", meaning: "キャッシュされた", pos: "ADJ" },
-            { text: "value", lemma: "value", meaning: "値", pos: "NOUN" },
-          ],
-        },
+    const sentence = build(
+      "Use a (cached) value.",
+      [{ text: "Use a (cached) value", meaning: "キャッシュされた値を使う", role: "predicate" }],
+      [
+        [
+          { text: "Use", lemma: "use", meaning: "使う", pos: "VERB" },
+          { text: "a", lemma: "a", meaning: "1つの", pos: "DET" },
+          { text: "cached", lemma: "cache", meaning: "キャッシュされた", pos: "ADJ" },
+          { text: "value", lemma: "value", meaning: "値", pos: "NOUN" },
+        ],
       ],
-      translation: "キャッシュされた値を使う。",
-      explanation: "命令文。",
-    });
-    assert.ok(result.ok);
+    );
     assert.deepEqual(
-      buildGlossColumns(result.value, "word").map(({ text }) => text),
+      buildGlossColumns(sentence, "word").map(({ text }) => text),
       ["Use", "a", "(", "cached", ")", "value", "."],
     );
   });
 
   it("単語単位で当てられない単語の原文は訳なしの列で1回だけ残し、単語が全部飛んだ chunk はフレーズで出す", () => {
-    const result = alignSentence("It isn't ok", {
-      chunks: [
-        {
-          text: "It isn't",
-          meaning: "それは〜でない",
-          role: "predicate",
-          words: [
-            { text: "It", lemma: "it", meaning: "それ", pos: "PRON" },
-            { text: "is", lemma: "be", meaning: "である", pos: "AUX" },
-            { text: "not", lemma: "not", meaning: "ない", pos: "PART" },
-          ],
-        },
-        {
-          text: "ok",
-          meaning: "大丈夫",
-          role: "complement",
-          words: [{ text: "fine", lemma: "fine", meaning: "大丈夫", pos: "ADJ" }],
-        },
+    const sentence = build(
+      "It isn't ok",
+      [
+        { text: "It isn't", meaning: "それは〜でない", role: "predicate" },
+        { text: "ok", meaning: "大丈夫", role: "complement" },
       ],
-      translation: "大丈夫ではない。",
-      explanation: "否定文。",
-    });
-    assert.ok(result.ok);
+      [
+        [
+          { text: "It", lemma: "it", meaning: "それ", pos: "PRON" },
+          { text: "is", lemma: "be", meaning: "である", pos: "AUX" },
+          { text: "not", lemma: "not", meaning: "ない", pos: "PART" },
+        ],
+        [{ text: "fine", lemma: "fine", meaning: "大丈夫", pos: "ADJ" }],
+      ],
+    );
     assert.deepEqual(
-      buildGlossColumns(result.value, "word").map(({ text, gloss }) => [text, gloss]),
+      buildGlossColumns(sentence, "word").map(({ text, gloss }) => [text, gloss]),
       [
         ["It", "それ"],
         ["isn't", undefined],
         ["ok", "大丈夫"],
       ],
     );
+  });
+
+  it("単語の解析前は、単語単位でもフレーズの列で出す", () => {
+    const sentence = build(SAMPLE_SENTENCE, SAMPLE_DRAFT.chunks);
+    assert.deepEqual(buildGlossColumns(sentence, "word"), buildGlossColumns(sentence, "phrase"));
   });
 });
