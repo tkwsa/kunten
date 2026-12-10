@@ -1,0 +1,68 @@
+/* 英文の語順のまま、語句の上に文法ラベル・直下に日本語を並べる */
+.gloss {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 10px;
+  margin: 0;
+}
+
+.gloss-cell {
+  display: inline-grid;
+  grid-template-rows: auto auto auto;
+  justify-items: start;
+  padding-bottom: 2px;
+  border-bottom: 2px solid transparent;
+}
+
+.gloss-label {
+  min-height: 1.2em;
+  font-size: 0.7rem;
+  opacity: 0.7;
+}
+
+.gloss-text {
+  font-size: 1.3rem;
+}
+
+.gloss-meaning {
+  min-height: 1.2em;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+
+.gloss-note {
+  font-size: 0.7rem;
+  opacity: 0.6;
+}
+
+/* オフにした行は詰める。Web ページに差し込んだとき元の行間を広げないため */
+.gloss:not([data-show-grammar]) .gloss-label,
+.gloss:not([data-show-grammar]) .gloss-note {
+  display: none;
+}
+
+.gloss:not([data-show-japanese]) .gloss-meaning {
+  display: none;
+}
+
+/* 文の要素ごとの色分け (フレーズ単位) */
+.gloss-cell[data-kind="subject"] {
+  border-color: #3b82f6;
+}
+
+.gloss-cell[data-kind="predicate"] {
+  border-color: #ef4444;
+}
+
+.gloss-cell[data-kind="object"] {
+  border-color: #16a34a;
+}
+
+.gloss-cell[data-kind="complement"] {
+  border-color: #a855f7;
+}
+
+.gloss-cell[data-kind="modifier"] {
+  border-color: #f59e0b;
+}

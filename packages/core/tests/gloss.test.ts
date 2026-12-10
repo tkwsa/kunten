@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { alignSentence } from "../src/align.ts";
+import { buildGlossColumns } from "../src/gloss.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import type { Sentence } from "../src/types.ts";
+
+const sample = (): Sentence => {
+  const result = alignSentence(SAMPLE_SENTENCE, SAMPLE_DRAFT);
+  assert.ok(result.ok);
+  return result.value;
+};
+
+describe("buildGlossColumns", () => {
+  it("フレーズ単位では chunk ごとに訳と役割を並べ、句読点も残す", () => {
+    const columns = buildGlossColumns(sample(), "phrase");
+    assert.deepEqual(
+      columns.map(({ text, gloss, label }) => [text, gloss, label]),
+      [
+        ["The service", "そのサービスは", "主語"],
+        ["is designed", "設計されている", "述語"],
+        ["to handle", "処理するように", "修飾語"],
+        ["requests", "リクエストを", "目的語"],
+        [".", undefined, undefined],
+      ],
+    );
+    assert.equal(columns[1]?.note, "受動態 (be動詞 + 過去分詞)");
+  });
+
+  it("単語単位では語ごとに訳と品詞を並べ、原形が違えば補足する", () => {
+    const columns = buildGlossColumns(sample(), "word");
+    assert.deepEqual(
+      columns.map(({ text, label }) => [text, label]),
+      [
+        ["The", "限定詞"],
+        ["service", "名詞"],
+        ["is", "助動詞"],
+        ["designed", "動詞"],
+        ["to", "不変化詞"],
+        ["handle", "動詞"],
+        ["requests", "名詞"],
+        [".", undefined],
+      ],
+    );
+    assert.equal(columns[2]?.note, "原形: be");
+    assert.equal(columns[0]?.note, undefined);
+  });
+});

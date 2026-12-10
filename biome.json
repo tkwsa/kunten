@@ -1,0 +1,21 @@
+{
+  "files": { "includes": ["**", "!**/dist", "!**/node_modules"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "css": {
+    "formatter": { "enabled": true }
+  },
+  "html": {
+    "experimentalFullSupportEnabled": true,
+    "formatter": {
+      "enabled": true,
+      "indentScriptAndStyle": true
+    }
+  },
+  "linter": {
+    "rules": {
+      "correctness": {
+        "noUnusedImports": { "level": "warn", "fix": "safe" }
+      }
+    }
+  }
+}
