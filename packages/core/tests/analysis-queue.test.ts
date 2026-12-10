@@ -125,4 +125,16 @@ describe("AnalysisQueue", () => {
     assert.deepEqual(requested, ["late"]);
     assert.deepEqual(applied, ["ok:late"]);
   });
+
+  it("止めたあとに足した文は解析しない", async () => {
+    const { requested, analyze } = recorder();
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
+    const area = {};
+    const applied: string[] = [];
+    await queue.setVisible(area, true);
+    queue.stop();
+    await queue.add([jobOf(area, "after-stop", applied)]);
+    assert.deepEqual(requested, []);
+    assert.deepEqual(applied, []);
+  });
 });

@@ -1,5 +1,5 @@
 import { AnalyzeError, type Analyzer, type Sentence } from "@kunten/core";
-import { currentGeneration, updateCurrent } from "./result-view.ts";
+import { currentGeneration, failDetails, updateCurrent } from "./result-view.ts";
 import { showError, showMessage, showRawOutput } from "./status-view.ts";
 
 let controller: AbortController | undefined;
@@ -27,11 +27,11 @@ export async function loadDetails(analyzer: Analyzer, sentence: Sentence, prefix
       return;
     }
     const message = `${prefix} / 役割と文の構造は ${Math.round(performance.now() - startedAt)}ms`;
-    showMessage(message);
+    // 待っている間に別の文を出していたら、文言も出さない
     updateCurrent(owner, detailed, message);
   } catch (error) {
-    // 止めたのは別の文に切り替えたからなので、その文の表示を古い文の失敗で上書きしない
-    if (!own.signal.aborted) {
+    // 止めたか別の文に切り替えたなら、その文の表示を古い文の失敗で上書きしない
+    if (!own.signal.aborted && failDetails(owner)) {
       showError(`${prefix} / 役割と文の構造を解析できなかった`, error);
       if (error instanceof AnalyzeError && error.raw !== undefined) {
         showRawOutput(error.raw);

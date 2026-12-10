@@ -113,4 +113,15 @@ describe("buildGlossColumns", () => {
     const sentence = build(SAMPLE_SENTENCE, SAMPLE_DRAFT.chunks);
     assert.deepEqual(buildGlossColumns(sentence, "word"), buildGlossColumns(sentence, "phrase"));
   });
+
+  it("役割をまだ頼んでいない chunk は、ラベルと分類なしで訳だけ出す", () => {
+    const aligned = alignSentence("Hello world", {
+      chunks: [{ text: "Hello world", meaning: "こんにちは" }],
+    });
+    assert.ok(aligned.ok);
+    const [column] = buildGlossColumns(aligned.value, "phrase");
+    assert.equal(column?.gloss, "こんにちは");
+    assert.equal(column?.label, undefined);
+    assert.equal(column?.kind, undefined);
+  });
 });

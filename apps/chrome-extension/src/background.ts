@@ -1,10 +1,10 @@
-import type { Sentence } from "@kunten/core";
 import {
   ANALYZE,
   ANALYZE_DETAILS,
   analyzeText,
   detailsSentence,
   errorText,
+  type ForwardMessage,
   isStatusRequest,
   OFFSCREEN_ANALYZE,
   OFFSCREEN_ANALYZE_DETAILS,
@@ -67,7 +67,7 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 /** content script の依頼を offscreen document に渡す。失敗は error として返す */
-async function forward(message: { type: string; text?: string; sentence?: Sentence }) {
+async function forward(message: ForwardMessage): Promise<unknown> {
   try {
     await ensureOffscreen();
     return await chrome.runtime.sendMessage(message);

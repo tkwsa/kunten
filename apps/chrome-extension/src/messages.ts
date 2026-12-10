@@ -9,6 +9,9 @@ export const OFFSCREEN_ANALYZE = "kunten:offscreen-analyze";
 export const OFFSCREEN_ANALYZE_DETAILS = "kunten:offscreen-analyze-details";
 export const OFFSCREEN_STATUS = "kunten:offscreen-status";
 
+/** background が offscreen document に渡すメッセージ */
+export type ForwardMessage = { type: string; text?: string; sentence?: Sentence };
+
 export type AnalyzeResponse = { ok: true; sentence: Sentence } | { ok: false; error: string };
 export type StatusResponse = { availability: EngineAvailability };
 

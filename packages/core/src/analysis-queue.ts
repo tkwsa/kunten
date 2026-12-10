@@ -21,6 +21,9 @@ export class AnalysisQueue<R extends QueueResult> {
    * 戻り値は、実行中でなかったときだけ、その実行の終わりを待てる
    */
   add(jobs: readonly QueueJob<R>[]): Promise<void> {
+    if (this.#stopped) {
+      return Promise.resolve();
+    }
     this.#jobs.push(...jobs);
     return this.#run();
   }

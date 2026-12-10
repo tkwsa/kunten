@@ -1,7 +1,7 @@
 import type { Panel } from "./panel.ts";
 import type { SummaryHost } from "./summary.ts";
 
-/** 解析1種類分の件数。失敗したら最後の理由を覚えておき、パネルに出す */
+/** 解析1種類分の件数。done は失敗も含めて終わった数。失敗したら最後の理由を覚えておき、パネルに出す */
 type Count = { done: number; failed: number; lastError: string };
 
 function failedText({ failed, lastError }: Count): string {
@@ -39,9 +39,8 @@ export class Progress {
   }
 
   #count(count: Count, summary: SummaryHost, index: number, error: string | undefined): void {
-    if (error === undefined) {
-      count.done += 1;
-    } else {
+    count.done += 1;
+    if (error !== undefined) {
       count.failed += 1;
       count.lastError = error;
       summary.showError(index, error);
