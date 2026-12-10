@@ -33,6 +33,19 @@ describe("parseWordsDraft", () => {
     });
   });
 
+  it("ルートがオブジェクトでないか、chunks が配列でなければ失敗する", () => {
+    for (const raw of ["[]", '"words"', "{}", '{"chunks":{}}']) {
+      assert.deepEqual(parseWordsDraft(raw), { ok: false, error: "chunks の配列が必要" }, raw);
+    }
+  });
+
+  it("chunk の単語が配列でなければ失敗する", () => {
+    assert.deepEqual(parseWordsDraft(JSON.stringify({ chunks: [{ text: "read" }] })), {
+      ok: false,
+      error: "chunks[0] は1件以上の配列が必要",
+    });
+  });
+
   it("JSON でなければ失敗する", () => {
     assert.deepEqual(parseWordsDraft("not json"), {
       ok: false,

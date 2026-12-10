@@ -29,6 +29,7 @@ class ChromePromptAnalyzer implements Analyzer {
   readonly #base: LanguageModel;
   /** 単語のセッションは単語単位で表示するまで要らないので、初めて使うときに作る */
   #wordBase: Promise<LanguageModel> | undefined;
+  #destroyed = false;
 
   private constructor(base: LanguageModel) {
     this.#base = base;
@@ -49,6 +50,9 @@ class ChromePromptAnalyzer implements Analyzer {
   }
 
   async #getWordBase(): Promise<LanguageModel> {
+    if (this.#destroyed) {
+      throw new AnalyzeError("破棄したあとは解析できない");
+    }
     this.#wordBase ??= createBaseSession(WORD_FEW_SHOT_MESSAGES);
     try {
       return await this.#wordBase;
@@ -70,10 +74,16 @@ class ChromePromptAnalyzer implements Analyzer {
   }
 
   destroy(): void {
+    this.#destroyed = true;
     this.#base.destroy();
-    void this.#wordBase?.then(function (session) {
-      session.destroy();
-    });
+    // 作っている途中なら、できてから壊す。作るのに失敗していれば壊すものはない
+    this.#wordBase?.then(
+      function (session) {
+        session.destroy();
+      },
+      function () {},
+    );
+    this.#wordBase = undefined;
   }
 }
 

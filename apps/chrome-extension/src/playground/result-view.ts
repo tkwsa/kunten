@@ -1,16 +1,12 @@
 import { isGlossUnit, type Sentence } from "@kunten/core";
 import { type GlossDisplayOptions, renderGloss } from "../gloss/render.ts";
+import { showMessage, showRawOutput } from "./status-view.ts";
 import { ui } from "./ui.ts";
+import { cancelWords, fetchWords } from "./words-view.ts";
 
 let current: Sentence | undefined;
-
-/** 単語の解析を頼む関数。失敗したら undefined を返す */
-type WordLoader = (sentence: Sentence) => Promise<Sentence | undefined>;
-let loadWords: WordLoader | undefined;
-
-export function setWordLoader(loader: WordLoader): void {
-  loadWords = loader;
-}
+/** 表示中の文の解析にかかった時間などの文言。単語の解析の文言はこの後ろに足す */
+let sentenceMessage = "";
 
 function needsWords(sentence: Sentence): boolean {
   return sentence.chunks.some(function (chunk) {
@@ -38,10 +34,10 @@ async function renderGlossLine(): Promise<void> {
   }
   const options = readDisplayOptions();
   ui.result.replaceChildren(renderGloss(target, options));
-  if (options.unit !== "word" || !needsWords(target) || loadWords === undefined) {
+  if (options.unit !== "word" || !needsWords(target)) {
     return;
   }
-  const withWords = await loadWords(target);
+  const withWords = await fetchWords(target, sentenceMessage);
   // 待っている間に別の文を解析していたら、その結果を上書きしない
   if (withWords === undefined || current !== target) {
     return;
@@ -60,26 +56,26 @@ function applyVisibility(): void {
 
 /** 前の文の結果を消す。失敗したときに前の文の結果が残って、どの入力の結果か紛らわしくなるのを防ぐ */
 export function clearResult(): void {
+  cancelWords();
   current = undefined;
+  sentenceMessage = "";
   ui.result.replaceChildren();
   ui.summary.hidden = true;
   ui.rawJson.textContent = "";
   ui.raw.hidden = true;
 }
 
-export function showSentence(sentence: Sentence): void {
+/** 文の解析結果を出す。message は解析にかかった時間など、結果と一緒に出す文言 */
+export function showSentence(sentence: Sentence, message: string): void {
+  cancelWords();
   current = sentence;
+  sentenceMessage = message;
+  showMessage(message);
   void renderGlossLine();
   ui.translation.textContent = sentence.translation;
   ui.explanation.textContent = sentence.explanation;
   ui.summary.hidden = false;
   showRawOutput(JSON.stringify(sentence, null, 2));
-}
-
-/** 生の出力を見せる。成功時は整形した Sentence、失敗時はエンジンの出力そのもの */
-export function showRawOutput(raw: string): void {
-  ui.rawJson.textContent = raw;
-  ui.raw.hidden = false;
 }
 
 /** 単位・文法・日本語の表示切り替えを、表示中の結果に反映する */

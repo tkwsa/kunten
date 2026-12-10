@@ -6,11 +6,11 @@ import {
   SAMPLE_SENTENCE,
 } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
-import { bindDisplayControls, clearResult, showRawOutput, showSentence } from "./result-view.ts";
+import { bindDisplayControls, clearResult, showSentence } from "./result-view.ts";
 import { sampleSentence } from "./sample.ts";
-import { applyAvailability, showError, showMessage } from "./status-view.ts";
+import { applyAvailability, showError, showMessage, showRawOutput } from "./status-view.ts";
 import { ui } from "./ui.ts";
-import { bindWordLoader } from "./word-loader.ts";
+import { setWordLoader } from "./words-view.ts";
 
 /** 使う解析エンジン。差し替えるときはここだけ変える */
 const engine: AnalyzerEngine = chromePromptEngine;
@@ -64,9 +64,7 @@ ui.form.addEventListener("submit", async function (event) {
   const startedAt = performance.now();
   try {
     const sentence = await analyzer.analyze(text);
-    // 単語単位なら showSentence が単語を取りに行き、この時間の後ろに単語の時間を足す
-    showMessage(`${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
-    showSentence(sentence);
+    showSentence(sentence, `${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
   } catch (error) {
     showError("解析できなかった", error);
     if (error instanceof AnalyzeError && error.raw !== undefined) {
@@ -80,13 +78,15 @@ ui.form.addEventListener("submit", async function (event) {
 
 ui.sampleButton.addEventListener("click", function () {
   ui.sentence.value = SAMPLE_SENTENCE;
-  showMessage("サンプル (固定データ)");
-  showSentence(sampleSentence());
+  showSentence(sampleSentence(), "サンプル (固定データ)");
 });
 
 bindDisplayControls();
-bindWordLoader(engine.name, function () {
-  return analyzer;
+setWordLoader(function (sentence, signal) {
+  if (analyzer === undefined) {
+    return Promise.reject(new Error("モデルを準備していない"));
+  }
+  return analyzer.analyzeWords(sentence, { signal });
 });
 ui.engineName.textContent = engine.name;
 ui.engineDescription.textContent = engine.description;
