@@ -46,7 +46,7 @@ export function showSentence(sentence: Sentence): void {
   showRawOutput(JSON.stringify(sentence, null, 2));
 }
 
-/** 解析に失敗したときの生の出力を見せる */
+/** 生の出力を見せる。成功時は整形した Sentence、失敗時はエンジンの出力そのもの */
 export function showRawOutput(raw: string): void {
   ui.rawJson.textContent = raw;
   ui.raw.hidden = false;
