@@ -1,16 +1,4 @@
-/** 囲みに使う要素の名前。ページの要素と被らないよう独自の名前にする */
-export const CHUNK_TAG = "kunten-chunk";
-
-function textNodes(root: Node): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes: Text[] = [];
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    if (node instanceof Text) {
-      nodes.push(node);
-    }
-  }
-  return nodes;
-}
+import { CHUNK_ATTR, FLOW_ATTR, proseTextNodes } from "./text-source.ts";
 
 /** [from, to) の両端の空白を外す。空白を囲みに入れると、囲みの端で空白が消えて語がくっつく */
 function trimRange(data: string, from: number, to: number): [number, number] {
@@ -26,48 +14,82 @@ function trimRange(data: string, from: number, to: number): [number, number] {
 }
 
 /**
- * root のテキスト (textContent) の [start, end) を、テキストノードごとに create の要素で囲む。
- * リンクなどの要素をまたぐときは、要素の中と外で別々の囲みになる。囲んでもテキストは変わらないので、
- * 同じ root のほかの範囲の位置はずれない
+ * ページの原文を囲み、閉じたときに元どおりに戻す。分けたテキストノードを覚えておき、
+ * 戻すときはそれだけをつなぎ直す (ページがもともと分けて持っているノードはつながない)
  */
-export function wrapRange(
-  root: Node,
-  start: number,
-  end: number,
-  create: () => HTMLElement,
-): HTMLElement[] {
-  const wrappers: HTMLElement[] = [];
-  let offset = 0;
-  for (const node of textNodes(root)) {
-    const nodeStart = offset;
-    offset += node.data.length;
-    if (offset <= start || nodeStart >= end) {
-      continue;
-    }
-    const [from, to] = trimRange(
-      node.data,
-      Math.max(start, nodeStart) - nodeStart,
-      Math.min(end, offset) - nodeStart,
-    );
-    if (from === to) {
-      continue;
-    }
-    if (to < node.data.length) {
-      node.splitText(to);
-    }
-    const target = from === 0 ? node : node.splitText(from);
-    const wrapper = create();
-    target.before(wrapper);
-    wrapper.append(target);
-    wrappers.push(wrapper);
-  }
-  return wrappers;
-}
+export class TextWrapper {
+  /** 分けてできたノード → 分ける前のノード (先頭の欠片) */
+  readonly #heads = new Map<Text, Text>();
+  readonly #wrapped: HTMLElement[] = [];
+  readonly #flows: HTMLElement[] = [];
 
-/** wrapRange で付けた囲みを外し、分けたテキストノードを元どおりにつなぐ */
-export function unwrapAll(root: Element): void {
-  for (const wrapper of root.querySelectorAll(CHUNK_TAG)) {
-    wrapper.replaceWith(...wrapper.childNodes);
+  /** flex / grid の block では、空白だけのテキストが描かれず語がくっつくので、中身を inline の span に入れる */
+  prepare(block: Element): void {
+    if (!/flex|grid/.test(getComputedStyle(block).display)) {
+      return;
+    }
+    const flow = document.createElement("span");
+    flow.setAttribute(FLOW_ATTR, "");
+    flow.append(...block.childNodes);
+    block.append(flow);
+    this.#flows.push(flow);
   }
-  root.normalize();
+
+  #split(node: Text, offset: number): Text {
+    const piece = node.splitText(offset);
+    this.#heads.set(piece, this.#heads.get(node) ?? node);
+    return piece;
+  }
+
+  /** block の文章 (proseText) の [start, end) を、テキストノードごとに create の要素で囲む */
+  wrap(block: Element, start: number, end: number, create: () => HTMLElement): HTMLElement[] {
+    const wrappers: HTMLElement[] = [];
+    let offset = 0;
+    for (const node of proseTextNodes(block)) {
+      const nodeStart = offset;
+      offset += node.data.length;
+      if (offset <= start || nodeStart >= end) {
+        continue;
+      }
+      const from = Math.max(start, nodeStart) - nodeStart;
+      const [trimmedFrom, to] = trimRange(node.data, from, Math.min(end, offset) - nodeStart);
+      if (trimmedFrom === to) {
+        continue;
+      }
+      if (to < node.data.length) {
+        this.#split(node, to);
+      }
+      const target = trimmedFrom === 0 ? node : this.#split(node, trimmedFrom);
+      const wrapper = create();
+      wrapper.setAttribute(CHUNK_ATTR, "");
+      target.before(wrapper);
+      wrapper.append(target);
+      wrappers.push(wrapper);
+      this.#wrapped.push(wrapper);
+    }
+    return wrappers;
+  }
+
+  /** 囲みを外し、分けたテキストノードを分ける前のノードに戻す */
+  restore(): void {
+    for (const wrapper of [...this.#wrapped, ...this.#flows]) {
+      wrapper.replaceWith(...wrapper.childNodes);
+    }
+    // 欠片を文書の順に並べ、分ける前のノードのすぐ後ろにあるものから足し戻す。
+    // 分けた順ではない (同じノードを何度も分けると、あとで分けた欠片が前に来る)
+    const pieces = [...this.#heads.keys()].sort(function (a, b) {
+      return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    for (const piece of pieces) {
+      const head = this.#heads.get(piece);
+      // ページが書き換えて隣り合っていなければ、つながずに残す
+      if (head !== undefined && piece.previousSibling === head) {
+        head.data += piece.data;
+        piece.remove();
+      }
+    }
+    this.#wrapped.length = 0;
+    this.#flows.length = 0;
+    this.#heads.clear();
+  }
 }

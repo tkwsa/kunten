@@ -1,0 +1,90 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { AnalysisQueue, type QueueJob } from "../src/analysis-queue.ts";
+
+type Result = { ok: boolean; text: string };
+
+/** 頼まれた文を記録し、fail に入っている文は失敗にする解析 */
+const recorder = (fail: Set<string> = new Set()) => {
+  const requested: string[] = [];
+  const analyze = async (text: string): Promise<Result> => {
+    requested.push(text);
+    return { ok: !fail.has(text), text };
+  };
+  return { requested, analyze };
+};
+
+const jobOf = (area: object, text: string, applied: string[]): QueueJob<Result> => ({
+  area,
+  text,
+  apply: (result) => applied.push(`${result.ok ? "ok" : "ng"}:${result.text}`),
+});
+
+describe("AnalysisQueue", () => {
+  it("見えている area の文だけを、追加した順に解析する", async () => {
+    const { requested, analyze } = recorder();
+    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const top = {};
+    const bottom = {};
+    const applied: string[] = [];
+    queue.add([jobOf(bottom, "B1", applied), jobOf(top, "T1", applied), jobOf(top, "T2", applied)]);
+    await queue.setVisible(top, true);
+    assert.deepEqual(requested, ["T1", "T2"]);
+    await queue.setVisible(bottom, true);
+    assert.deepEqual(requested, ["T1", "T2", "B1"]);
+    assert.deepEqual(applied, ["ok:T1", "ok:T2", "ok:B1"]);
+  });
+
+  it("同じ文は1回だけ頼み、失敗した文は次に出てきたときに頼み直す", async () => {
+    const { requested, analyze } = recorder(new Set(["bad"]));
+    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const area = {};
+    const applied: string[] = [];
+    queue.add(["same", "same", "bad", "bad"].map((text) => jobOf(area, text, applied)));
+    await queue.setVisible(area, true);
+    assert.deepEqual(requested, ["same", "bad", "bad"]);
+    assert.deepEqual(applied, ["ok:same", "ok:same", "ng:bad", "ng:bad"]);
+  });
+
+  it("止めたあとに届いた結果は反映しない", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const analyze = async (text: string): Promise<Result> => {
+      await gate;
+      return { ok: true, text };
+    };
+    const queue = new AnalysisQueue({ analyze, onApplyError: () => {} });
+    const area = {};
+    const applied: string[] = [];
+    queue.add([jobOf(area, "late", applied), jobOf(area, "never", applied)]);
+    const running = queue.setVisible(area, true);
+    queue.stop();
+    release();
+    await running;
+    assert.deepEqual(applied, []);
+  });
+
+  it("apply が例外を投げても、知らせてから次の文へ進む", async () => {
+    const { analyze } = recorder();
+    const errors: string[] = [];
+    const queue = new AnalysisQueue<Result>({
+      analyze,
+      onApplyError: (job) => errors.push(job.text),
+    });
+    const area = {};
+    const applied: string[] = [];
+    const broken: QueueJob<Result> = {
+      area,
+      text: "broken",
+      apply: () => {
+        throw new Error("DOM が変わった");
+      },
+    };
+    queue.add([broken, jobOf(area, "next", applied)]);
+    await queue.setVisible(area, true);
+    assert.deepEqual(errors, ["broken"]);
+    assert.deepEqual(applied, ["ok:next"]);
+  });
+});

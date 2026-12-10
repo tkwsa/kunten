@@ -2,13 +2,16 @@ import type { Analyzer } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
 import {
   type AnalyzeResponse,
+  analyzeText,
   errorText,
-  isAnalyzeMessage,
+  isStatusRequest,
   OFFSCREEN_ANALYZE,
+  OFFSCREEN_STATUS,
+  type StatusResponse,
 } from "../messages.ts";
 
 // 解析は拡張機能のページで行う。content script から Prompt API を呼ぶと Web ページ扱いになり、
-// topK が黙って無視されて出力がブレるため
+// topK が黙って無視されて出力がブレるため。Analyzer は閉じたあとも持ち続け、次に開いたときに使い回す
 
 let analyzer: Promise<Analyzer> | undefined;
 
@@ -32,10 +35,19 @@ async function analyze(text: string): Promise<AnalyzeResponse> {
   }
 }
 
+async function status(): Promise<StatusResponse> {
+  return { availability: await chromePromptEngine.availability() };
+}
+
 chrome.runtime.onMessage.addListener(function (message, _sender, sendResponse) {
-  if (!isAnalyzeMessage(message, OFFSCREEN_ANALYZE)) {
-    return false;
+  const text = analyzeText(message, OFFSCREEN_ANALYZE);
+  if (text !== undefined) {
+    void analyze(text).then(sendResponse);
+    return true;
   }
-  void analyze(message.text).then(sendResponse);
-  return true;
+  if (isStatusRequest(message, OFFSCREEN_STATUS)) {
+    void status().then(sendResponse);
+    return true;
+  }
+  return false;
 });

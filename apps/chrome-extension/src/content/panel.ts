@@ -1,4 +1,5 @@
 import type { Toggles } from "./page-style.ts";
+import { HOST_ATTR } from "./text-source.ts";
 
 const PANEL_CSS = `
 :host {
@@ -44,7 +45,8 @@ export type Panel = {
 
 /** 画面の右下に、表示の切り替えと閉じるボタンを出す。initial はパネルを出したときの状態 */
 export function createPanel(initial: Toggles, handlers: PanelHandlers): Panel {
-  const host = document.createElement("kunten-panel");
+  const host = document.createElement("div");
+  host.setAttribute(HOST_ATTR, "panel");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
   style.textContent = PANEL_CSS;

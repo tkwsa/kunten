@@ -1,4 +1,5 @@
 import { isEnglishText } from "@kunten/core";
+import { HOST_ATTR, proseText } from "./text-source.ts";
 
 /** 文章が入る要素。この単位で文に分け、末尾に対比表示を差し込む */
 const BLOCK_SELECTOR = "p, li, h1, h2, h3, h4, h5, h6, dt, dd, td, th, blockquote, figcaption";
@@ -19,8 +20,7 @@ const SKIP_SELECTOR = [
   "[role='navigation']",
   "[contenteditable]",
   "[aria-hidden='true']",
-  "kunten-gloss",
-  "kunten-panel",
+  `[${HOST_ATTR}]`,
 ].join(", ");
 
 /** ページ内の英文のブロックを、文書の順に返す */
@@ -34,7 +34,7 @@ export function findEnglishBlocks(root: Document): HTMLElement[] {
     if (element.querySelector(BLOCK_SELECTOR) !== null) {
       continue;
     }
-    if (isEnglishText(element.textContent ?? "")) {
+    if (isEnglishText(proseText(element))) {
       blocks.push(element);
     }
   }

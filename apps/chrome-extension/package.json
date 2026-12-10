@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch",
+    "dev": "vite build -c vite.content.config.ts && (vite build --watch & vite build -c vite.content.config.ts --watch)",
     "build": "vite build && vite build -c vite.content.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },

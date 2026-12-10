@@ -1,5 +1,5 @@
 import type { Sentence } from "@kunten/core";
-import { SUMMARY_TAG } from "./page-style.ts";
+import { HOST_ATTR } from "./text-source.ts";
 
 const SUMMARY_CSS = `
 .row { margin: 2px 0; font: 0.8em/1.5 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; }
@@ -16,7 +16,8 @@ export class SummaryHost {
   readonly #rows: HTMLElement[];
 
   constructor(block: Element, sentenceCount: number) {
-    this.#element = document.createElement(SUMMARY_TAG);
+    this.#element = document.createElement("div");
+    this.#element.setAttribute(HOST_ATTR, "summary");
     const shadow = this.#element.attachShadow({ mode: "open" });
     const style = document.createElement("style");
     style.textContent = SUMMARY_CSS;

@@ -1,6 +1,12 @@
 export { alignSentence } from "./align.ts";
 export { alignWords } from "./align-words.ts";
 export {
+  AnalysisQueue,
+  type QueueHandlers,
+  type QueueJob,
+  type QueueResult,
+} from "./analysis-queue.ts";
+export {
   AnalyzeError,
   type AnalyzeOptions,
   type Analyzer,
