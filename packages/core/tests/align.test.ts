@@ -125,7 +125,7 @@ describe("alignSentence", () => {
     );
   });
 
-  it("chunk の中にない単語があれば失敗する", () => {
+  it("chunk の中にない単語は飛ばし、残りの単語は対応付ける", () => {
     const draft: SentenceDraft = {
       ...draftOf("read docs"),
       chunks: [
@@ -133,7 +133,10 @@ describe("alignSentence", () => {
           text: "read",
           meaning: "読む",
           role: "predicate",
-          words: [{ text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" }],
+          words: [
+            { text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" },
+            { text: "read", lemma: "read", meaning: "読む", pos: "VERB" },
+          ],
         },
         {
           text: "docs",
@@ -143,10 +146,12 @@ describe("alignSentence", () => {
         },
       ],
     };
-    assert.deepEqual(alignSentence("read docs", draft), {
-      ok: false,
-      error: 'chunks[0].words[0] "docs" が chunk の 0 文字目以降に見つからない',
-    });
+    const result = alignSentence("read docs", draft);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.chunks.map((chunk) => chunk.words.map(({ text }) => text)),
+      [["read"], ["docs"]],
+    );
   });
 
   it("語順が入れ替わっていれば失敗する", () => {

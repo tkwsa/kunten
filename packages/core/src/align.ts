@@ -13,12 +13,15 @@ function findFrom(haystack: string, lowerHaystack: string, needle: string, curso
   return sameLength ? lowerHaystack.indexOf(lowerNeedle, cursor) : haystack.indexOf(needle, cursor);
 }
 
-/** 原文上の範囲 [from, to)。where はエラー文に出す範囲の呼び名 */
-type Scope = { from: number; to: number; where: string };
+/**
+ * 原文上の範囲 [from, to)。where はエラー文に出す範囲の呼び名。
+ * skipMissing なら見つからない要素を飛ばし、失敗にしない
+ */
+type Scope = { from: number; to: number; where: string; skipMissing: boolean };
 
 /**
  * items を original の scope の中で前から順に対応付け、原文の表記と位置を付ける。
- * chunk は原文全体、単語は chunk の範囲の中で探す。見つからなければ失敗にする
+ * chunk は原文全体、単語は chunk の範囲の中で探す
  */
 function alignSpans<T extends { text: string }>(
   original: string,
@@ -33,6 +36,9 @@ function alignSpans<T extends { text: string }>(
     const start = findFrom(original, lowerOriginal, item.text, cursor);
     const end = start + item.text.length;
     if (start === -1 || end > scope.to) {
+      if (scope.skipMissing) {
+        continue;
+      }
       const offset = cursor - scope.from;
       return {
         ok: false,
@@ -52,14 +58,16 @@ function alignSpans<T extends { text: string }>(
  */
 export function alignSentence(original: string, draft: SentenceDraft): Result<Sentence> {
   const lowerOriginal = original.toLowerCase();
-  const whole: Scope = { from: 0, to: original.length, where: "原文" };
+  const whole: Scope = { from: 0, to: original.length, where: "原文", skipMissing: false };
   const spans = alignSpans(original, lowerOriginal, draft.chunks, whole, "chunks");
   if (!spans.ok) {
     return spans;
   }
   const chunks: Chunk[] = [];
   for (const [index, chunk] of spans.value.entries()) {
-    const scope: Scope = { from: chunk.start, to: chunk.end, where: " chunk " };
+    // 単語が合わなくても chunk の表示は出せるので、合わない単語は飛ばす (原文は単語の間の列として残る)。
+    // topK 1 で出力が固定されると、失敗にした文は何度やり直しても失敗し続ける
+    const scope: Scope = { from: chunk.start, to: chunk.end, where: " chunk ", skipMissing: true };
     const words = alignSpans(original, lowerOriginal, chunk.words, scope, `chunks[${index}].words`);
     if (!words.ok) {
       return words;
