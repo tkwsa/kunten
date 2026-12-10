@@ -12,6 +12,7 @@ export const config = defineConfig({
     rolldownOptions: {
       input: {
         playground: resolve(root, "playground.html"),
+        offscreen: resolve(root, "offscreen.html"),
         background: resolve(root, "src/background.ts"),
       },
       output: {

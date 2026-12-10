@@ -14,6 +14,7 @@ export { buildGlossColumns, type GlossUnit, isGlossUnit } from "./gloss.ts";
 export { FEW_SHOT_MESSAGES, type PromptMessages } from "./prompt.ts";
 export { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "./sample-example.ts";
 export { SENTENCE_DRAFT_SCHEMA } from "./schema.ts";
+export { isEnglishText, splitSentences } from "./text.ts";
 export * from "./types.ts";
 export { formatWordRequest, WORD_FEW_SHOT_MESSAGES } from "./word-prompt.ts";
 export { wordsSchema } from "./words-schema.ts";
