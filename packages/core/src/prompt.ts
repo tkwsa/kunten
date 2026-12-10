@@ -13,6 +13,8 @@ Split the given English sentence into meaningful phrases (chunks) in the origina
 Rules:
 - Copy each chunk's "text" exactly from the sentence. Do not reorder, merge or skip words.
 - Leave out punctuation.
+- Split by grammatical unit: the subject, the verb, the object or complement, and each modifier phrase or clause.
+- Never put the subject and its verb in the same chunk. Keep a be verb with its complement ("is a palette") and an auxiliary with its verb ("is designed").
 - "meaning" is a short Japanese gloss of the chunk that keeps the English word order.
 Respond with JSON only.`;
 
