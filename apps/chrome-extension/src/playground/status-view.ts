@@ -8,6 +8,14 @@ const AVAILABILITY_LABELS: Record<EngineAvailability, string> = {
   unavailable: "この環境では使えない",
 };
 
+/** 準備ボタンの文言。押してもモデルを用意するだけで解析は始まらないので、「解析」とは書かない */
+const SETUP_BUTTON_LABELS: Record<EngineAvailability, string> = {
+  available: "モデルを読み込む",
+  downloadable: "モデルを準備する",
+  downloading: "モデルを準備する",
+  unavailable: "モデルを準備する",
+};
+
 export function showMessage(text: string): void {
   ui.message.textContent = text;
 }
@@ -22,7 +30,7 @@ export function applyAvailability(availability: EngineAvailability, ready: boole
   ui.engineStatus.textContent = AVAILABILITY_LABELS[availability];
   ui.engineStatus.dataset.state = availability;
   ui.setup.hidden = availability === "unavailable" || ready;
-  ui.setupButton.textContent = availability === "available" ? "解析を始める" : "モデルを準備する";
+  ui.setupButton.textContent = SETUP_BUTTON_LABELS[availability];
   ui.analyzeButton.disabled = !ready;
 }
 
