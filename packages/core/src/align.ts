@@ -13,19 +13,29 @@ function findFrom(haystack: string, lowerHaystack: string, needle: string, curso
   return sameLength ? lowerHaystack.indexOf(lowerNeedle, cursor) : haystack.indexOf(needle, cursor);
 }
 
-/** start が単語の始まりか。直前の単語に続く位置 (Do + n't) か、直前が英数字でなければ始まりとみなす */
-function isWordStart(original: string, start: number, cursor: number): boolean {
-  return start === cursor || !/[\p{L}\p{N}]/u.test(original.charAt(start - 1));
+const WORD_CHAR = /[\p{L}\p{N}]/u;
+
+/** 原文と、それを小文字にしたもの */
+type Source = { original: string; lower: string };
+
+/**
+ * span が単語として切り出せるか。前は直前の単語に続く位置か英数字でない文字の後、
+ * 後ろは英数字でない文字の前か、次の単語がそこから続く位置 (Do + n't) なら切り出せる
+ */
+function isWordSpan({ original, lower }: Source, span: Span, cursor: number, next?: string) {
+  const startsWord = span.start === cursor || !WORD_CHAR.test(original.charAt(span.start - 1));
+  const nextFollows = next !== undefined && findFrom(original, lower, next, span.end) === span.end;
+  return startsWord && (nextFollows || !WORD_CHAR.test(original.charAt(span.end)));
 }
 
-/** cursor 以降・to より前で、単語の始まりにある needle を探す。"this" の中の "is" などには当てない */
-function findWord(original: string, lower: string, needle: string, cursor: number, to: number) {
-  let start = findFrom(original, lower, needle, cursor);
-  while (start !== -1 && start + needle.length <= to) {
-    if (isWordStart(original, start, cursor)) {
+/** range の中で単語として切り出せる needle を探す。"this" の "is" や "notice" の "not" には当てない */
+function findWord(source: Source, needle: string, range: Span, next?: string): number {
+  let start = findFrom(source.original, source.lower, needle, range.start);
+  while (start !== -1 && start + needle.length <= range.end) {
+    if (isWordSpan(source, { start, end: start + needle.length }, range.start, next)) {
       return start;
     }
-    start = findFrom(original, lower, needle, start + 1);
+    start = findFrom(source.original, source.lower, needle, start + 1);
   }
   return -1;
 }
@@ -35,16 +45,17 @@ function findWord(original: string, lower: string, needle: string, cursor: numbe
  * 単語が合わなくても chunk の表示は出せるうえ、topK 1 で出力が固定されると失敗にした文は
  * 何度やり直しても失敗し続けるため。飛ばした単語の原文は単語の間の列として表示に残る
  */
-function alignWords(original: string, lower: string, words: readonly WordDraft[], chunk: Span) {
+function alignWords(source: Source, words: readonly WordDraft[], chunk: Span): Word[] {
   const aligned: Word[] = [];
   let cursor = chunk.start;
-  for (const word of words) {
-    const start = findWord(original, lower, word.text, cursor, chunk.end);
+  for (const [index, word] of words.entries()) {
+    const next = words[index + 1]?.text;
+    const start = findWord(source, word.text, { start: cursor, end: chunk.end }, next);
     if (start === -1) {
       continue;
     }
     const end = start + word.text.length;
-    aligned.push({ ...word, text: original.slice(start, end), start, end });
+    aligned.push({ ...word, text: source.original.slice(start, end), start, end });
     cursor = end;
   }
   return aligned;
@@ -68,7 +79,7 @@ export function alignSentence(original: string, draft: SentenceDraft): Result<Se
       };
     }
     const end = start + chunk.text.length;
-    const words = alignWords(original, lower, chunk.words, { start, end });
+    const words = alignWords({ original, lower }, chunk.words, { start, end });
     chunks.push({ ...chunk, text: original.slice(start, end), start, end, words });
     cursor = end;
   }

@@ -71,7 +71,7 @@ describe("buildGlossColumns", () => {
     );
   });
 
-  it("単語単位で飛ばした単語の原文は1回だけ残し、単語が全部飛んだ chunk はフレーズで出す", () => {
+  it("単語単位で当てられない単語の原文は訳なしの列で1回だけ残し、単語が全部飛んだ chunk はフレーズで出す", () => {
     const result = alignSentence("It isn't ok", {
       chunks: [
         {
@@ -99,8 +99,7 @@ describe("buildGlossColumns", () => {
       buildGlossColumns(result.value, "word").map(({ text, gloss }) => [text, gloss]),
       [
         ["It", "それ"],
-        ["is", "である"],
-        ["n't", undefined],
+        ["isn't", undefined],
         ["ok", "大丈夫"],
       ],
     );

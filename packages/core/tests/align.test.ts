@@ -136,13 +136,18 @@ describe("alignSentence", () => {
           ["docs", 5],
         ],
       ],
-      // 短縮形を展開された
+      // 短縮形を展開された。"is" は "isn't" の途中で切れるので当てない
+      ["isn't it", ["is", "not", "it"], [["it", 6]]],
+      // "not" が "notice" の頭に当たらない
+      ["don't notice", ["do", "not", "notice"], [["notice", 6]]],
+      // 短縮形を原文どおりに分けたものは当てる
       [
-        "isn't it",
-        ["is", "not", "it"],
+        "don't go",
+        ["do", "n't", "go"],
         [
-          ["is", 0],
-          ["it", 6],
+          ["do", 0],
+          ["n't", 2],
+          ["go", 6],
         ],
       ],
       // chunk の外の句読点を足された
