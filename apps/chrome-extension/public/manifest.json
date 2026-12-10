@@ -5,10 +5,12 @@
   "description": "英文の直下に語彙と文法を対比表示する英語学習拡張",
   "minimum_chrome_version": "138",
   "action": {
-    "default_title": "Kunten を開く"
+    "default_title": "Kunten をこのページで使う"
   },
   "background": {
     "service_worker": "background.js",
     "type": "module"
-  }
+  },
+  "options_page": "playground.html",
+  "permissions": ["activeTab", "scripting", "offscreen"]
 }
