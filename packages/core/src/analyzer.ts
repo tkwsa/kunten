@@ -51,10 +51,14 @@ export class AnalyzeError extends Error {
  * エンジンの生の出力 (JSON 文字列) を検証し、原文と対応付けて Sentence にする。
  * どのエンジンも出力をここに通す。失敗したら raw 付きの AnalyzeError を投げる
  */
-export const toSentence = (original: string, raw: string): Sentence => {
+export function toSentence(original: string, raw: string): Sentence {
   const draft = parseSentenceDraft(raw);
-  if (!draft.ok) throw new AnalyzeError(`解析結果の形式が不正: ${draft.error}`, raw);
+  if (!draft.ok) {
+    throw new AnalyzeError(`解析結果の形式が不正: ${draft.error}`, raw);
+  }
   const sentence = alignSentence(original, draft.value);
-  if (!sentence.ok) throw new AnalyzeError(`原文と対応付けられない: ${sentence.error}`, raw);
+  if (!sentence.ok) {
+    throw new AnalyzeError(`原文と対応付けられない: ${sentence.error}`, raw);
+  }
   return sentence.value;
-};
+}

@@ -8,15 +8,17 @@ export type GlossDisplayOptions = {
   showJapanese: boolean;
 };
 
-const createElement = (tag: string, className: string, text?: string): HTMLElement => {
+function createElement(tag: string, className: string, text?: string): HTMLElement {
   const element = document.createElement(tag);
   element.className = className;
-  if (text !== undefined) element.textContent = text;
+  if (text !== undefined) {
+    element.textContent = text;
+  }
   return element;
-};
+}
 
 /** 英文の語順のまま、各語句の直下に日本語・上に文法ラベルを並べる (Interlinear Gloss) */
-export const renderGloss = (sentence: Sentence, options: GlossDisplayOptions): HTMLElement => {
+export function renderGloss(sentence: Sentence, options: GlossDisplayOptions): HTMLElement {
   const line = createElement("p", "gloss");
   line.lang = "en";
   line.toggleAttribute("data-show-grammar", options.showGrammar);
@@ -24,8 +26,12 @@ export const renderGloss = (sentence: Sentence, options: GlossDisplayOptions): H
 
   for (const column of buildGlossColumns(sentence, options.unit)) {
     const cell = createElement("span", "gloss-cell");
-    if (column.kind !== undefined) cell.dataset.kind = column.kind;
-    if (column.note !== undefined) cell.title = column.note;
+    if (column.kind !== undefined) {
+      cell.dataset.kind = column.kind;
+    }
+    if (column.note !== undefined) {
+      cell.title = column.note;
+    }
 
     cell.append(createElement("span", "gloss-label", column.label ?? ""));
     cell.append(createElement("span", "gloss-text", column.text));
@@ -40,4 +46,4 @@ export const renderGloss = (sentence: Sentence, options: GlossDisplayOptions): H
     line.append(cell);
   }
   return line;
-};
+}

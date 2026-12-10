@@ -22,9 +22,7 @@ describe("toSentence", () => {
     assert.throws(
       () => toSentence(SAMPLE_SENTENCE, "not json"),
       (error: unknown) =>
-        error instanceof AnalyzeError &&
-        error.raw === "not json" &&
-        error.message === "解析結果の形式が不正: JSON として解釈できない",
+        error instanceof AnalyzeError && error.raw === "not json" && error.message === "解析結果の形式が不正: JSON として解釈できない",
     );
   });
 
@@ -32,10 +30,7 @@ describe("toSentence", () => {
     const raw = JSON.stringify(SAMPLE_DRAFT);
     assert.throws(
       () => toSentence("A completely different sentence.", raw),
-      (error: unknown) =>
-        error instanceof AnalyzeError &&
-        error.raw === raw &&
-        error.message.startsWith("原文と対応付けられない: "),
+      (error: unknown) => error instanceof AnalyzeError && error.raw === raw && error.message.startsWith("原文と対応付けられない: "),
     );
   });
 });

@@ -1,0 +1,53 @@
+import { isGlossUnit, type Sentence } from "@kunten/core";
+import { type GlossDisplayOptions, renderGloss } from "../gloss/render.ts";
+import { ui } from "./ui.ts";
+
+let current: Sentence | undefined;
+
+function readDisplayOptions(): GlossDisplayOptions {
+  const unit = document.querySelector<HTMLInputElement>('input[name="unit"]:checked')?.value;
+  return {
+    unit: isGlossUnit(unit) ? unit : "phrase",
+    showGrammar: ui.showGrammar.checked,
+    showJapanese: ui.showJapanese.checked,
+  };
+}
+
+/** 対比表示だけを描き直す。単位の切り替えは列の組み直しが要る */
+export function renderGlossLine(): void {
+  if (current === undefined) {
+    return;
+  }
+  ui.result.replaceChildren(renderGloss(current, readDisplayOptions()));
+}
+
+/** 文法・日本語の表示は属性の切り替えだけで済むので、描き直さない */
+export function applyVisibility(): void {
+  const line = ui.result.querySelector(".gloss");
+  line?.toggleAttribute("data-show-grammar", ui.showGrammar.checked);
+  line?.toggleAttribute("data-show-japanese", ui.showJapanese.checked);
+}
+
+/** 前の文の結果を消す。失敗したときに前の文の結果が残って、どの入力の結果か紛らわしくなるのを防ぐ */
+export function clearResult(): void {
+  current = undefined;
+  ui.result.replaceChildren();
+  ui.summary.hidden = true;
+  ui.rawJson.textContent = "";
+  ui.raw.hidden = true;
+}
+
+export function showSentence(sentence: Sentence): void {
+  current = sentence;
+  renderGlossLine();
+  ui.translation.textContent = sentence.translation;
+  ui.explanation.textContent = sentence.explanation;
+  ui.summary.hidden = false;
+  showRawOutput(JSON.stringify(sentence, null, 2));
+}
+
+/** 解析に失敗したときの生の出力を見せる */
+export function showRawOutput(raw: string): void {
+  ui.rawJson.textContent = raw;
+  ui.raw.hidden = false;
+}
