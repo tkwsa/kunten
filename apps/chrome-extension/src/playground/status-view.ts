@@ -22,6 +22,7 @@ export function applyAvailability(availability: EngineAvailability, ready: boole
   ui.engineStatus.textContent = AVAILABILITY_LABELS[availability];
   ui.engineStatus.dataset.state = availability;
   ui.setup.hidden = availability === "unavailable" || ready;
-  ui.setupButton.textContent = availability === "available" ? "解析を始める" : "モデルを準備する";
+  ui.setupButton.textContent =
+    availability === "available" ? "モデルを読み込む" : "モデルを準備する";
   ui.analyzeButton.disabled = !ready;
 }
