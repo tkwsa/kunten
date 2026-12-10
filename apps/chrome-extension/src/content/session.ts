@@ -63,7 +63,7 @@ export async function annotatePage(
         }
         try {
           const pieces = annotateSentence(wrapper, block, source, response.sentence);
-          const apply = detailsJob(summary, index, pieces);
+          const apply = detailsJob(progress, summary, index, pieces);
           details.add({ area: block, text: source.text, apply }, response.sentence);
           progress.settle(summary, index, undefined);
         } catch (error) {
