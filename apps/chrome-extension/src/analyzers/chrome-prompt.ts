@@ -16,10 +16,13 @@ const LANGUAGE_OPTIONS = {
   expectedOutputs: [{ type: "text", languages: ["ja"] }],
 } satisfies LanguageModelCreateCoreOptions;
 
-const isPromptApiSupported = (): boolean => "LanguageModel" in globalThis;
+function isPromptApiSupported(): boolean {
+  return "LanguageModel" in globalThis;
+}
 
-const getPromptApiAvailability = async (): Promise<EngineAvailability> =>
-  isPromptApiSupported() ? LanguageModel.availability(LANGUAGE_OPTIONS) : "unavailable";
+async function getPromptApiAvailability(): Promise<EngineAvailability> {
+  return isPromptApiSupported() ? LanguageModel.availability(LANGUAGE_OPTIONS) : "unavailable";
+}
 
 /** Chrome 内蔵の Gemini Nano (Prompt API) で英文を解析する */
 class ChromePromptAnalyzer implements Analyzer {
@@ -39,8 +42,8 @@ class ChromePromptAnalyzer implements Analyzer {
       ...LANGUAGE_OPTIONS,
       ...(signal === undefined ? {} : { signal }),
       initialPrompts: [...FEW_SHOT_MESSAGES],
-      monitor: (monitor) => {
-        monitor.addEventListener("downloadprogress", (event) => {
+      monitor(monitor) {
+        monitor.addEventListener("downloadprogress", function (event) {
           onDownloadProgress?.(event.loaded);
         });
       },
@@ -78,5 +81,7 @@ export const chromePromptEngine: AnalyzerEngine = {
   name: "Chrome Prompt API (Gemini Nano)",
   description: "初回はモデルのダウンロードがある。処理は端末内で完結し、外部に送信しない。",
   availability: getPromptApiAvailability,
-  create: (options) => ChromePromptAnalyzer.create(options),
+  create(options) {
+    return ChromePromptAnalyzer.create(options);
+  },
 };

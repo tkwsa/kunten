@@ -5,7 +5,9 @@ const GLOSS_UNITS = ["phrase", "word"] as const;
 
 export type GlossUnit = (typeof GLOSS_UNITS)[number];
 
-export const isGlossUnit = (value: unknown): value is GlossUnit => isOneOf(GLOSS_UNITS, value);
+export function isGlossUnit(value: unknown): value is GlossUnit {
+  return isOneOf(GLOSS_UNITS, value);
+}
 
 type GlossColumn = {
   /** 原文の表記 */
@@ -51,11 +53,12 @@ const POS_LABELS: Record<PartOfSpeech, string> = {
 };
 
 /** chunk の間にある原文 (空白・句読点など) を表示用の列にする。空白だけなら捨てる */
-const gapColumn = (text: string): GlossColumn[] =>
-  text.trim() === "" ? [] : [{ text: text.trim() }];
+function gapColumn(text: string): GlossColumn[] {
+  return text.trim() === "" ? [] : [{ text: text.trim() }];
+}
 
 /** Sentence を、英文の直下に注釈を並べるための列に変換する */
-export const buildGlossColumns = (sentence: Sentence, unit: GlossUnit): GlossColumn[] => {
+export function buildGlossColumns(sentence: Sentence, unit: GlossUnit): GlossColumn[] {
   const columns: GlossColumn[] = [];
   let cursor = 0;
   for (const chunk of sentence.chunks) {
@@ -86,4 +89,4 @@ export const buildGlossColumns = (sentence: Sentence, unit: GlossUnit): GlossCol
   }
   columns.push(...gapColumn(sentence.original.slice(cursor)));
   return columns;
-};
+}
