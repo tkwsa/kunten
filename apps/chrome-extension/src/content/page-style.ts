@@ -7,7 +7,7 @@ export const SUMMARY_TAG = "kunten-summary";
 const STYLE_ID = "kunten-style";
 const FONT = 'system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif';
 
-/** 役割ごとの下線の色。playground の対比表示と同じ */
+/** 役割ごとの下線の色。playground の対比表示と同じ。パネルで「役割」をオンにしたときだけ付け、オフなら灰色1色 */
 const ROLE_COLORS = {
   subject: "#3b82f6",
   predicate: "#ef4444",
@@ -18,7 +18,7 @@ const ROLE_COLORS = {
 
 const roleRules = Object.entries(ROLE_COLORS)
   .map(function ([role, color]) {
-    return `${CHUNK_TAG}[data-role="${role}"] { --kunten-color: ${color}; }`;
+    return `html[data-kunten-label] ${CHUNK_TAG}[data-role="${role}"] { --kunten-color: ${color}; }`;
   })
   .join("\n");
 
