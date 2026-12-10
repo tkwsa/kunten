@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignSentence } from "../src/align.ts";
 import { buildGlossColumns } from "../src/gloss.ts";
-import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
 import type { Sentence } from "../src/types.ts";
 
 const sample = (): Sentence => {
@@ -44,5 +44,30 @@ describe("buildGlossColumns", () => {
     );
     assert.equal(columns[2]?.note, "原形: be");
     assert.equal(columns[0]?.note, undefined);
+  });
+
+  it("単語単位では単語の間の原文も残す", () => {
+    const result = alignSentence("Use a (cached) value.", {
+      chunks: [
+        {
+          text: "Use a (cached) value",
+          meaning: "キャッシュされた値を使う",
+          role: "predicate",
+          words: [
+            { text: "Use", lemma: "use", meaning: "使う", pos: "VERB" },
+            { text: "a", lemma: "a", meaning: "1つの", pos: "DET" },
+            { text: "cached", lemma: "cache", meaning: "キャッシュされた", pos: "ADJ" },
+            { text: "value", lemma: "value", meaning: "値", pos: "NOUN" },
+          ],
+        },
+      ],
+      translation: "キャッシュされた値を使う。",
+      explanation: "命令文。",
+    });
+    assert.ok(result.ok);
+    assert.deepEqual(
+      buildGlossColumns(result.value, "word").map(({ text }) => text),
+      ["Use", "a", "(", "cached", ")", "value", "."],
+    );
   });
 });

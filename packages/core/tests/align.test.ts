@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { alignSentence } from "../src/align.ts";
-import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/prompt.ts";
+import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
 import type { SentenceDraft } from "../src/types.ts";
 
 const draftOf = (...texts: string[]): SentenceDraft => ({
@@ -76,6 +76,76 @@ describe("alignSentence", () => {
     assert.deepEqual(result, {
       ok: false,
       error: 'chunks[1] "SDK" が原文の 3 文字目以降に見つからない',
+    });
+  });
+
+  it("単語にも原文上の位置と原文の表記を付ける", () => {
+    const result = alignSentence(SAMPLE_SENTENCE, SAMPLE_DRAFT);
+    assert.ok(result.ok);
+    const words = result.value.chunks.flatMap((chunk) => chunk.words);
+    assert.deepEqual(
+      words.map(({ text, start, end }) => [text, start, end]),
+      [
+        ["The", 0, 3],
+        ["service", 4, 11],
+        ["is", 12, 14],
+        ["designed", 15, 23],
+        ["to", 24, 26],
+        ["handle", 27, 33],
+        ["requests", 34, 42],
+      ],
+    );
+  });
+
+  it("単語の大文字小文字が違っても原文の表記にする", () => {
+    const draft: SentenceDraft = {
+      ...draftOf("Don't panic"),
+      chunks: [
+        {
+          text: "don't panic",
+          meaning: "慌てるな",
+          role: "predicate",
+          words: [
+            { text: "do", lemma: "do", meaning: "する", pos: "AUX" },
+            { text: "N'T", lemma: "not", meaning: "ない", pos: "PART" },
+            { text: "panic", lemma: "panic", meaning: "慌てる", pos: "VERB" },
+          ],
+        },
+      ],
+    };
+    const result = alignSentence("Don't panic", draft);
+    assert.ok(result.ok);
+    assert.deepEqual(
+      result.value.chunks[0]?.words.map(({ text, start }) => [text, start]),
+      [
+        ["Do", 0],
+        ["n't", 2],
+        ["panic", 6],
+      ],
+    );
+  });
+
+  it("chunk の中にない単語があれば失敗する", () => {
+    const draft: SentenceDraft = {
+      ...draftOf("read docs"),
+      chunks: [
+        {
+          text: "read",
+          meaning: "読む",
+          role: "predicate",
+          words: [{ text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" }],
+        },
+        {
+          text: "docs",
+          meaning: "文書を",
+          role: "object",
+          words: [{ text: "docs", lemma: "doc", meaning: "文書", pos: "NOUN" }],
+        },
+      ],
+    };
+    assert.deepEqual(alignSentence("read docs", draft), {
+      ok: false,
+      error: 'chunks[0].words[0] "docs" が chunk の 0 文字目以降に見つからない',
     });
   });
 

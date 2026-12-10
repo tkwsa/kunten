@@ -5,10 +5,10 @@ import {
   isOneOf,
   PARTS_OF_SPEECH,
   type Result,
-  type Word,
+  type WordDraft,
 } from "./types.ts";
 
-function parseWord(value: unknown, path: string): Result<Word> {
+function parseWord(value: unknown, path: string): Result<WordDraft> {
   if (!isObject(value)) {
     return { ok: false, error: `${path} はオブジェクトが必要` };
   }
@@ -52,7 +52,7 @@ export function parseChunk(value: unknown, path: string): Result<ChunkDraft> {
   if (!Array.isArray(value.words) || value.words.length === 0) {
     return { ok: false, error: `${path}.words は1件以上の配列が必要` };
   }
-  const words: Word[] = [];
+  const words: WordDraft[] = [];
   for (const [index, item] of value.words.entries()) {
     const word = parseWord(item, `${path}.words[${index}]`);
     if (!word.ok) {

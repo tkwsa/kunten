@@ -38,19 +38,26 @@ export function isOneOf<T extends string>(list: readonly T[], value: unknown): v
   return typeof value === "string" && (list as readonly string[]).includes(value);
 }
 
-export type Word = {
+/** original 上の位置 */
+export type Span = {
+  /** original 内の開始位置 (UTF-16 オフセット) */
+  start: number;
+  /** original 内の終了位置 (排他的) */
+  end: number;
+};
+
+/** 解析エンジンが返す、original 上の位置が付く前の Word */
+export type WordDraft = {
   text: string;
   lemma: string;
   meaning: string;
   pos: PartOfSpeech;
 };
 
-export type Chunk = {
+export type Word = WordDraft & Span;
+
+export type Chunk = Span & {
   text: string;
-  /** original 内の開始位置 (UTF-16 オフセット) */
-  start: number;
-  /** original 内の終了位置 (排他的) */
-  end: number;
   meaning: string;
   role: ChunkRole;
   grammar?: string;
@@ -65,10 +72,13 @@ export type Sentence = {
 };
 
 /** 解析エンジンが返す、original 上の位置が付く前の Chunk */
-export type ChunkDraft = Omit<Chunk, "start" | "end">;
+export type ChunkDraft = Omit<Chunk, keyof Span | "words"> & { words: WordDraft[] };
 
 export type SentenceDraft = Omit<Sentence, "original" | "chunks"> & {
   chunks: ChunkDraft[];
 };
+
+/** few-shot のお手本1件。原文と、その解析結果 */
+export type Example = { readonly sentence: string; readonly draft: SentenceDraft };
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };

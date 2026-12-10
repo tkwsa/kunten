@@ -1,4 +1,4 @@
-import type { Chunk, Result, Sentence, SentenceDraft } from "./types.ts";
+import type { Chunk, Result, Sentence, SentenceDraft, Span } from "./types.ts";
 
 /**
  * cursor 以降で needle を探す。LLM が大文字小文字を変えて返すことがあるので、
@@ -13,34 +13,61 @@ function findFrom(haystack: string, lowerHaystack: string, needle: string, curso
   return sameLength ? lowerHaystack.indexOf(lowerNeedle, cursor) : haystack.indexOf(needle, cursor);
 }
 
+/** 原文上の範囲 [from, to)。where はエラー文に出す範囲の呼び名 */
+type Scope = { from: number; to: number; where: string };
+
 /**
- * 解析エンジンが返した chunks を original 上の位置に対応付ける。
- * オフセットは LLM に出させると不正確なので、テキストの出現位置から求める。
- * chunks は original の語順どおりに並んでいる前提で、見つからなければ失敗にする
+ * items を original の scope の中で前から順に対応付け、原文の表記と位置を付ける。
+ * chunk は原文全体、単語は chunk の範囲の中で探す。見つからなければ失敗にする
  */
-export function alignSentence(original: string, draft: SentenceDraft): Result<Sentence> {
-  const chunks: Chunk[] = [];
-  const lowerOriginal = original.toLowerCase();
-  let cursor = 0;
-  for (const [index, chunk] of draft.chunks.entries()) {
-    const start = findFrom(original, lowerOriginal, chunk.text, cursor);
-    if (start === -1) {
+function alignSpans<T extends { text: string }>(
+  original: string,
+  lowerOriginal: string,
+  items: readonly T[],
+  scope: Scope,
+  path: string,
+): Result<(T & Span)[]> {
+  const spans: (T & Span)[] = [];
+  let cursor = scope.from;
+  for (const [index, item] of items.entries()) {
+    const start = findFrom(original, lowerOriginal, item.text, cursor);
+    const end = start + item.text.length;
+    if (start === -1 || end > scope.to) {
+      const offset = cursor - scope.from;
       return {
         ok: false,
-        error: `chunks[${index}] "${chunk.text}" が原文の ${cursor} 文字目以降に見つからない`,
+        error: `${path}[${index}] "${item.text}" が${scope.where}の ${offset} 文字目以降に見つからない`,
       };
     }
-    const end = start + chunk.text.length;
-    chunks.push({ ...chunk, text: original.slice(start, end), start, end });
+    spans.push({ ...item, text: original.slice(start, end), start, end });
     cursor = end;
+  }
+  return { ok: true, value: spans };
+}
+
+/**
+ * 解析エンジンが返した chunks と words を original 上の位置に対応付ける。
+ * オフセットは LLM に出させると不正確なので、テキストの出現位置から求める。
+ * 単語も位置を持つので、単語単位の表示で原文の表記と単語の間の原文 (記号など) を出せる
+ */
+export function alignSentence(original: string, draft: SentenceDraft): Result<Sentence> {
+  const lowerOriginal = original.toLowerCase();
+  const whole: Scope = { from: 0, to: original.length, where: "原文" };
+  const spans = alignSpans(original, lowerOriginal, draft.chunks, whole, "chunks");
+  if (!spans.ok) {
+    return spans;
+  }
+  const chunks: Chunk[] = [];
+  for (const [index, chunk] of spans.value.entries()) {
+    const scope: Scope = { from: chunk.start, to: chunk.end, where: " chunk " };
+    const words = alignSpans(original, lowerOriginal, chunk.words, scope, `chunks[${index}].words`);
+    if (!words.ok) {
+      return words;
+    }
+    chunks.push({ ...chunk, words: words.value });
   }
   return {
     ok: true,
-    value: {
-      original,
-      chunks,
-      translation: draft.translation,
-      explanation: draft.explanation,
-    },
+    value: { original, chunks, translation: draft.translation, explanation: draft.explanation },
   };
 }
