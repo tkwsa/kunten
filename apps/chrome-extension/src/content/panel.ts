@@ -1,4 +1,4 @@
-import type { DisplayToggles } from "./gloss-host.ts";
+import type { Toggles } from "./page-style.ts";
 
 const PANEL_CSS = `
 :host {
@@ -25,27 +25,25 @@ const PANEL_CSS = `
 `;
 
 export type PanelHandlers = {
-  onToggle(toggles: DisplayToggles): void;
+  onToggle(toggles: Toggles): void;
   onClose(): void;
 };
+
+/** パネルに並べる切り替え */
+const OPTIONS: readonly { key: keyof Toggles; label: string }[] = [
+  { key: "gloss", label: "日本語訳" },
+  { key: "label", label: "役割" },
+  { key: "note", label: "句・用法" },
+  { key: "summary", label: "文の構造" },
+];
 
 export type Panel = {
   setProgress(text: string): void;
   remove(): void;
 };
 
-function checkbox(label: string, onChange: () => void): HTMLInputElement {
-  const input = document.createElement("input");
-  input.type = "checkbox";
-  input.checked = true;
-  input.addEventListener("change", onChange);
-  const wrapper = document.createElement("label");
-  wrapper.append(input, label);
-  return input;
-}
-
-/** 画面の右下に、文法・日本語の切り替えと閉じるボタンを出す */
-export function createPanel(handlers: PanelHandlers): Panel {
+/** 画面の右下に、表示の切り替えと閉じるボタンを出す。initial はパネルを出したときの状態 */
+export function createPanel(initial: Toggles, handlers: PanelHandlers): Panel {
   const host = document.createElement("kunten-panel");
   const shadow = host.attachShadow({ mode: "open" });
   const style = document.createElement("style");
@@ -57,8 +55,19 @@ export function createPanel(handlers: PanelHandlers): Panel {
   const title = document.createElement("span");
   title.className = "title";
   title.textContent = "Kunten";
-  const grammar = checkbox("文法", notify);
-  const japanese = checkbox("日本語", notify);
+  const toggles: Toggles = { ...initial };
+  const labels = OPTIONS.map(function ({ key, label }) {
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = toggles[key];
+    input.addEventListener("change", function () {
+      toggles[key] = input.checked;
+      handlers.onToggle({ ...toggles });
+    });
+    const wrapper = document.createElement("label");
+    wrapper.append(input, label);
+    return wrapper;
+  });
   const close = document.createElement("button");
   close.type = "button";
   close.textContent = "閉じる";
@@ -66,12 +75,7 @@ export function createPanel(handlers: PanelHandlers): Panel {
   const progress = document.createElement("span");
   progress.className = "progress";
 
-  function notify(): void {
-    handlers.onToggle({ showGrammar: grammar.checked, showJapanese: japanese.checked });
-  }
-
-  panel.append(title, grammar.parentElement ?? grammar, japanese.parentElement ?? japanese);
-  panel.append(close, progress);
+  panel.append(title, ...labels, close, progress);
   shadow.append(style, panel);
   document.body.append(host);
   return {

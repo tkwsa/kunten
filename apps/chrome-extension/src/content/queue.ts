@@ -1,13 +1,10 @@
 import type { AnalyzeResponse } from "../messages.ts";
-import type { GlossHost } from "./gloss-host.ts";
 
-/** 1文の解析。どのブロックの、どの表示の何文目か */
-export type Job = { block: Element; host: GlossHost; index: number; text: string };
+/** 1文の解析。block が画面に入ったら text を解析し、結果を apply に渡す */
+export type Job = { block: Element; text: string; apply(response: AnalyzeResponse): void };
 
 export type QueueHandlers = {
   analyze(text: string): Promise<AnalyzeResponse>;
-  onStart(job: Job): void;
-  onResult(job: Job, response: AnalyzeResponse): void;
 };
 
 /**
@@ -76,12 +73,11 @@ export class AnalysisQueue {
     this.#running = true;
     try {
       for (let job = this.#nextVisibleJob(); job !== undefined; job = this.#nextVisibleJob()) {
-        this.#handlers.onStart(job);
         const response = await this.#analyze(job.text);
         if (this.#stopped) {
           return;
         }
-        this.#handlers.onResult(job, response);
+        job.apply(response);
       }
     } finally {
       this.#running = false;
