@@ -8,7 +8,8 @@ import type { Chunk, Result, Sentence, SentenceDraft } from "./types.ts";
  */
 function findFrom(haystack: string, lowerHaystack: string, needle: string, cursor: number): number {
   const lowerNeedle = needle.toLowerCase();
-  const sameLength = lowerHaystack.length === haystack.length && lowerNeedle.length === needle.length;
+  const sameLength =
+    lowerHaystack.length === haystack.length && lowerNeedle.length === needle.length;
   return sameLength ? lowerHaystack.indexOf(lowerNeedle, cursor) : haystack.indexOf(needle, cursor);
 }
 

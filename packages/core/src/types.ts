@@ -1,4 +1,12 @@
-export const CHUNK_ROLES = ["subject", "predicate", "object", "complement", "modifier", "connector", "other"] as const;
+export const CHUNK_ROLES = [
+  "subject",
+  "predicate",
+  "object",
+  "complement",
+  "modifier",
+  "connector",
+  "other",
+] as const;
 
 export type ChunkRole = (typeof CHUNK_ROLES)[number];
 

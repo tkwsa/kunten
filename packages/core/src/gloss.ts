@@ -78,7 +78,10 @@ export function buildGlossColumns(sentence: Sentence, unit: GlossUnit): GlossCol
           gloss: word.meaning,
           label: POS_LABELS[word.pos],
           kind: word.pos,
-          note: word.lemma.toLowerCase() === word.text.toLowerCase() ? undefined : `原形: ${word.lemma}`,
+          note:
+            word.lemma.toLowerCase() === word.text.toLowerCase()
+              ? undefined
+              : `原形: ${word.lemma}`,
         });
       }
     }

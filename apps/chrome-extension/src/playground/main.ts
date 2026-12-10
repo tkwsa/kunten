@@ -8,7 +8,7 @@ import {
   SAMPLE_SENTENCE,
 } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
-import { applyVisibility, clearResult, renderGlossLine, showRawOutput, showSentence } from "./result-view.ts";
+import { bindDisplayControls, clearResult, showRawOutput, showSentence } from "./result-view.ts";
 import { applyAvailability, showError, showMessage } from "./status-view.ts";
 import { ui } from "./ui.ts";
 
@@ -86,12 +86,7 @@ ui.sampleButton.addEventListener("click", function () {
   showMessage("サンプル (固定データ)");
 });
 
-for (const input of document.querySelectorAll<HTMLInputElement>('input[name="unit"]')) {
-  input.addEventListener("change", renderGlossLine);
-}
-ui.showGrammar.addEventListener("change", applyVisibility);
-ui.showJapanese.addEventListener("change", applyVisibility);
-
+bindDisplayControls();
 ui.engineName.textContent = engine.name;
 ui.engineDescription.textContent = engine.description;
 ui.sentence.value = SAMPLE_SENTENCE;

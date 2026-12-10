@@ -47,7 +47,10 @@ describe("alignSentence", () => {
   });
 
   it("大文字小文字の違う同じ語が後ろにあっても、手前の出現に対応付ける", () => {
-    const result = alignSentence("The API returns the API key", draftOf("the API", "returns", "the API key"));
+    const result = alignSentence(
+      "The API returns the API key",
+      draftOf("the API", "returns", "the API key"),
+    );
     assert.ok(result.ok);
     assert.deepEqual(
       result.value.chunks.map(({ text, start }) => [text, start]),

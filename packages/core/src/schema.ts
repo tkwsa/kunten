@@ -1,6 +1,12 @@
 import { isObject, readString } from "./json-reader.ts";
 import { parseChunk } from "./parse-chunk.ts";
-import { CHUNK_ROLES, type ChunkDraft, PARTS_OF_SPEECH, type Result, type SentenceDraft } from "./types.ts";
+import {
+  CHUNK_ROLES,
+  type ChunkDraft,
+  PARTS_OF_SPEECH,
+  type Result,
+  type SentenceDraft,
+} from "./types.ts";
 
 /** 解析エンジンの出力の JSON Schema。構造化出力に対応したエンジンに制約として渡す */
 export const SENTENCE_DRAFT_SCHEMA = {

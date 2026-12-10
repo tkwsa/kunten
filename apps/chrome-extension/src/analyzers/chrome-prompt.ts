@@ -54,7 +54,9 @@ class ChromePromptAnalyzer implements Analyzer {
   async analyze(text: string, options: AnalyzeOptions = {}): Promise<Sentence> {
     const original = text.trim();
     // 文ごとに会話履歴を持ち越さないよう、few-shot まで入ったセッションを複製して使う
-    const session = await this.#base.clone(options.signal === undefined ? {} : { signal: options.signal });
+    const session = await this.#base.clone(
+      options.signal === undefined ? {} : { signal: options.signal },
+    );
     let raw: string;
     try {
       raw = await session.prompt(original, {

@@ -1,5 +1,12 @@
 import { isObject, readPossiblyEmptyString, readString } from "./json-reader.ts";
-import { CHUNK_ROLES, type ChunkDraft, isOneOf, PARTS_OF_SPEECH, type Result, type Word } from "./types.ts";
+import {
+  CHUNK_ROLES,
+  type ChunkDraft,
+  isOneOf,
+  PARTS_OF_SPEECH,
+  type Result,
+  type Word,
+} from "./types.ts";
 
 function parseWord(value: unknown, path: string): Result<Word> {
   if (!isObject(value)) {
@@ -53,7 +60,10 @@ export function parseChunk(value: unknown, path: string): Result<ChunkDraft> {
     }
     words.push(word.value);
   }
-  const grammar = typeof value.grammar === "string" && value.grammar.trim() !== "" ? value.grammar.trim() : undefined;
+  const grammar =
+    typeof value.grammar === "string" && value.grammar.trim() !== ""
+      ? value.grammar.trim()
+      : undefined;
   return {
     ok: true,
     value: {

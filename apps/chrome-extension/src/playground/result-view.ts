@@ -14,7 +14,7 @@ function readDisplayOptions(): GlossDisplayOptions {
 }
 
 /** 対比表示だけを描き直す。単位の切り替えは列の組み直しが要る */
-export function renderGlossLine(): void {
+function renderGlossLine(): void {
   if (current === undefined) {
     return;
   }
@@ -22,7 +22,7 @@ export function renderGlossLine(): void {
 }
 
 /** 文法・日本語の表示は属性の切り替えだけで済むので、描き直さない */
-export function applyVisibility(): void {
+function applyVisibility(): void {
   const line = ui.result.querySelector(".gloss");
   line?.toggleAttribute("data-show-grammar", ui.showGrammar.checked);
   line?.toggleAttribute("data-show-japanese", ui.showJapanese.checked);
@@ -50,4 +50,13 @@ export function showSentence(sentence: Sentence): void {
 export function showRawOutput(raw: string): void {
   ui.rawJson.textContent = raw;
   ui.raw.hidden = false;
+}
+
+/** 単位・文法・日本語の表示切り替えを、表示中の結果に反映する */
+export function bindDisplayControls(): void {
+  for (const input of document.querySelectorAll<HTMLInputElement>('input[name="unit"]')) {
+    input.addEventListener("change", renderGlossLine);
+  }
+  ui.showGrammar.addEventListener("change", applyVisibility);
+  ui.showJapanese.addEventListener("change", applyVisibility);
 }

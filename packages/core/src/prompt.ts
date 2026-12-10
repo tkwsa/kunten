@@ -3,7 +3,10 @@ import type { SentenceDraft } from "./types.ts";
 type PromptMessage<R> = { readonly role: R; readonly content: string };
 
 /** 会話のメッセージ。system は先頭に1つだけ置く。共有するので読み取り専用にし、使う側でコピーする */
-export type PromptMessages = readonly [PromptMessage<"system">, ...PromptMessage<"user" | "assistant">[]];
+export type PromptMessages = readonly [
+  PromptMessage<"system">,
+  ...PromptMessage<"user" | "assistant">[],
+];
 
 /** few-shot の例と playground のサンプルを兼ねる1文 */
 export const SAMPLE_SENTENCE = "The service is designed to handle requests.";
@@ -48,7 +51,8 @@ export const SAMPLE_DRAFT: SentenceDraft = {
     },
   ],
   translation: "そのサービスはリクエストを処理するように設計されている。",
-  explanation: "be動詞 + 過去分詞の受動態。to不定詞 to handle が設計された目的を表し、requests はその目的語。",
+  explanation:
+    "be動詞 + 過去分詞の受動態。to不定詞 to handle が設計された目的を表し、requests はその目的語。",
 };
 
 export const SYSTEM_PROMPT = `You are an English tutor for Japanese software engineers.

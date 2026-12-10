@@ -1,6 +1,6 @@
 {
   "files": { "includes": ["**", "!**/dist", "!**/node_modules"] },
-  "formatter": { "indentStyle": "space", "lineWidth": 150 },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
   "css": {
     "formatter": { "enabled": true }
   },
