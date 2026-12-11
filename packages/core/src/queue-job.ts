@@ -12,4 +12,8 @@ export type QueueHandlers<R extends QueueResult> = {
   analyze(text: string): Promise<R>;
   /** analyze が reject したときか、apply が例外を投げたとき。キューは止めずに次の文へ進む */
   onJobError(job: QueueJob<R>, error: unknown): void;
+  /** 次の文を始める前に聞く。false のあいだは待たせ、resume で再開する */
+  canStart?(): boolean;
+  /** 見えている文を解析し終えて、手が空いたとき */
+  onIdle?(): void;
 };

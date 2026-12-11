@@ -137,4 +137,39 @@ describe("AnalysisQueue", () => {
     assert.deepEqual(requested, []);
     assert.deepEqual(applied, []);
   });
+  it("canStart が false のあいだは始めず、resume で再開する", async () => {
+    const { requested, analyze } = recorder();
+    let open = false;
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {}, canStart: () => open });
+    const area = {};
+    const applied: string[] = [];
+    await queue.setVisible(area, true);
+    await queue.add([jobOf(area, "A", applied)]);
+    assert.deepEqual(requested, []);
+    open = true;
+    await queue.resume();
+    assert.deepEqual(applied, ["ok:A"]);
+  });
+
+  it("見えている文を解析し終えたら onIdle を呼び、それまでは isBusy を返す", async () => {
+    const { analyze } = recorder();
+    const busy: boolean[] = [];
+    let idle = 0;
+    const queue = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: () => {},
+      onIdle: () => {
+        idle += 1;
+      },
+    });
+    const area = {};
+    const hidden = {};
+    const record = { area, text: "A", apply: () => busy.push(queue.isBusy()) };
+    queue.add([record, { area: hidden, text: "H", apply: () => {} }]);
+    assert.equal(queue.isBusy(), false);
+    await queue.setVisible(area, true);
+    assert.deepEqual(busy, [true]);
+    assert.equal(queue.isBusy(), false);
+    assert.equal(idle, 2);
+  });
 });

@@ -1,4 +1,5 @@
 import type { QueueHandlers, QueueJob, QueueResult } from "./queue-job.ts";
+import { ResultCache } from "./result-cache.ts";
 
 export type { QueueHandlers, QueueJob, QueueResult };
 
@@ -7,8 +8,7 @@ export class AnalysisQueue<R extends QueueResult> {
   readonly #handlers: QueueHandlers<R>;
   readonly #jobs: QueueJob<R>[] = [];
   readonly #visible = new Set<object>();
-  /** 同じ文は1回だけ頼む。topK 1 なので同じ文は同じ結果になる */
-  readonly #cache = new Map<string, Promise<R>>();
+  readonly #cache = new ResultCache<R>();
   #running = false;
   #stopped = false;
 
@@ -37,37 +37,36 @@ export class AnalysisQueue<R extends QueueResult> {
     return this.#run();
   }
 
+  /** canStart で止めていた解析を、また始める */
+  resume(): Promise<void> {
+    return this.#run();
+  }
+
+  /** 解析中か、見えている文が残っているか */
+  isBusy(): boolean {
+    const visible = this.#visible;
+    return (
+      this.#running ||
+      this.#jobs.some(function (job) {
+        return visible.has(job.area);
+      })
+    );
+  }
+
   stop(): void {
     this.#stopped = true;
     this.#jobs.length = 0;
   }
 
   #nextVisibleJob(): QueueJob<R> | undefined {
+    if (this.#handlers.canStart?.() === false) {
+      return undefined;
+    }
     const visible = this.#visible;
     const index = this.#jobs.findIndex(function (job) {
       return visible.has(job.area);
     });
     return index === -1 ? undefined : this.#jobs.splice(index, 1)[0];
-  }
-
-  #analyze(text: string): Promise<R> {
-    const cached = this.#cache.get(text);
-    if (cached !== undefined) {
-      return cached;
-    }
-    const cache = this.#cache;
-    const result = this.#handlers.analyze(text);
-    cache.set(text, result);
-    // 失敗は残さない。準備前などの一時的な失敗が、同じ文で続かないようにする
-    function forget(): void {
-      cache.delete(text);
-    }
-    result.then(function (value) {
-      if (!value.ok) {
-        forget();
-      }
-    }, forget);
-    return result;
   }
 
   async #run(): Promise<void> {
@@ -78,7 +77,7 @@ export class AnalysisQueue<R extends QueueResult> {
     try {
       for (let job = this.#nextVisibleJob(); job !== undefined; job = this.#nextVisibleJob()) {
         try {
-          const result = await this.#analyze(job.text);
+          const result = await this.#cache.get(job.text, this.#handlers);
           if (this.#stopped) {
             return;
           }
@@ -89,6 +88,9 @@ export class AnalysisQueue<R extends QueueResult> {
       }
     } finally {
       this.#running = false;
+    }
+    if (!this.#stopped) {
+      this.#handlers.onIdle?.();
     }
   }
 }

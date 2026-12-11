@@ -5,20 +5,29 @@ import type { Progress } from "./progress.ts";
 import { requestDetails } from "./requests.ts";
 import type { SummaryHost } from "./summary.ts";
 
+type BusyQueue = { isBusy(): boolean };
+
 /**
  * 役割・句と用法・全文訳・文の構造を、後から頼むキュー。最初の解析は区切りと訳だけなので、
- * パネルでそれらを初めてオンにしたときに、それまでに解析した文の分をまとめて頼む。以後に解析した文はすぐ頼む
+ * パネルでそれらを初めてオンにしたときに、それまでに解析した文の分をまとめて頼む。以後に解析した文はすぐ頼む。
+ * モデルは1件ずつしか処理しないので、最初の解析が見えている文を終えるまでは始めない
  */
 export class DetailsQueue {
   readonly #queue: AnalysisQueue<AnalyzeResponse>;
   /** 最初の解析の結果。文で引いて、役割などを足してもらうときに送る */
   readonly #sentences = new Map<string, Sentence>();
   readonly #waiting: QueueJob<AnalyzeResponse>[] = [];
+  /** 先に済ませる最初の解析のキュー */
+  readonly #ahead: { queue?: BusyQueue } = {};
   #wanted = false;
 
   constructor() {
     const sentences = this.#sentences;
+    const ahead = this.#ahead;
     this.#queue = new AnalysisQueue<AnalyzeResponse>({
+      canStart() {
+        return ahead.queue?.isBusy() !== true;
+      },
       analyze(text) {
         const sentence = sentences.get(text);
         return sentence === undefined
@@ -48,6 +57,15 @@ export class DetailsQueue {
     }
     this.#wanted = true;
     void this.#queue.add(this.#waiting.splice(0));
+  }
+
+  /** queue が見えている文を解析しているあいだは待つ。queue の手が空いたら resume を呼んでもらう */
+  waitFor(queue: BusyQueue): void {
+    this.#ahead.queue = queue;
+  }
+
+  resume(): void {
+    void this.#queue.resume();
   }
 
   setVisible(area: Element, visible: boolean): void {

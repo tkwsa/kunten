@@ -41,7 +41,12 @@ export async function annotatePage(
     onJobError(job, error) {
       console.warn("Kunten: 解析か注釈に失敗した", job.text, error);
     },
+    onIdle() {
+      details.resume();
+    },
   });
+  // 訳を先に出す。役割などは、見えている文の最初の解析が済んでから頼む
+  details.waitFor(queue);
   // 画面に入る少し前から解析を始め、スクロールしたときに待つ時間を減らす
   const observer = new IntersectionObserver(
     function (entries) {
