@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { AnalyzeError, toSentence, toSentenceWithWords } from "../src/analyzer.ts";
+import { AnalyzeError } from "../src/analyzer.ts";
+import { toSentence, toSentenceWithWords } from "../src/convert.ts";
 import { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "../src/sample-example.ts";
 
 describe("toSentence", () => {

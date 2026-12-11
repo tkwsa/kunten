@@ -6,6 +6,7 @@ import {
   SAMPLE_SENTENCE,
 } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
+import { cancelDetails, loadDetails } from "./details-view.ts";
 import { bindDisplayControls, clearResult, showSentence } from "./result-view.ts";
 import { sampleSentence } from "./sample.ts";
 import { applyAvailability, showError, showMessage, showRawOutput } from "./status-view.ts";
@@ -59,12 +60,16 @@ ui.form.addEventListener("submit", async function (event) {
   ui.analyzeButton.disabled = true;
   // 解析中にサンプルを出すと、あとから終わった解析結果で上書きされる
   ui.sampleButton.disabled = true;
+  cancelDetails();
   clearResult();
   showMessage("解析中");
   const startedAt = performance.now();
   try {
     const sentence = await analyzer.analyze(text);
-    showSentence(sentence, `${engine.name} で ${Math.round(performance.now() - startedAt)}ms`);
+    const message = `${engine.name} で ${Math.round(performance.now() - startedAt)}ms`;
+    showSentence(sentence, message);
+    // 役割と文の構造は、区切りと訳を出したあとに頼む (最初の解析の出力を減らして速くするため)
+    void loadDetails(analyzer, sentence, message);
   } catch (error) {
     showError("解析できなかった", error);
     if (error instanceof AnalyzeError && error.raw !== undefined) {
@@ -78,6 +83,7 @@ ui.form.addEventListener("submit", async function (event) {
 
 ui.sampleButton.addEventListener("click", function () {
   ui.sentence.value = SAMPLE_SENTENCE;
+  cancelDetails();
   showSentence(sampleSentence(), "サンプル (固定データ)");
 });
 

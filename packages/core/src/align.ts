@@ -41,6 +41,6 @@ export function alignSentence(original: string, draft: SentenceDraft): Result<Se
   }
   return {
     ok: true,
-    value: { original, chunks, translation: draft.translation, explanation: draft.explanation },
+    value: { original, chunks },
   };
 }

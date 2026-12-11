@@ -8,10 +8,7 @@ const draftOf = (...texts: string[]): SentenceDraft => ({
   chunks: texts.map((text) => ({
     text,
     meaning: "訳",
-    role: "other",
   })),
-  translation: "訳",
-  explanation: "説明",
 });
 
 describe("alignSentence", () => {

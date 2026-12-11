@@ -1,8 +1,8 @@
-import { isObject, parseJson, readString } from "./json-reader.ts";
+import { isObject, parseJson } from "./json-reader.ts";
 import { parseChunk } from "./parse-chunk.ts";
-import { CHUNK_ROLES, type ChunkDraft, type Result, type SentenceDraft } from "./types.ts";
+import type { ChunkDraft, Result, SentenceDraft } from "./types.ts";
 
-/** 解析エンジンの出力の JSON Schema。構造化出力に対応したエンジンに制約として渡す */
+/** 最初の解析の出力の JSON Schema。構造化出力に対応したエンジンに制約として渡す */
 export const SENTENCE_DRAFT_SCHEMA = {
   type: "object",
   properties: {
@@ -14,21 +14,17 @@ export const SENTENCE_DRAFT_SCHEMA = {
         properties: {
           text: { type: "string" },
           meaning: { type: "string" },
-          role: { type: "string", enum: [...CHUNK_ROLES] },
-          grammar: { type: "string" },
         },
-        required: ["text", "meaning", "role"],
+        required: ["text", "meaning"],
         additionalProperties: false,
       },
     },
-    translation: { type: "string" },
-    explanation: { type: "string" },
   },
-  required: ["chunks", "translation", "explanation"],
+  required: ["chunks"],
   additionalProperties: false,
 } as const;
 
-/** 解析エンジンの出力 (JSON 文字列) を検証して SentenceDraft にする */
+/** 最初の解析の出力 (JSON 文字列) を検証して SentenceDraft にする */
 export function parseSentenceDraft(raw: string): Result<SentenceDraft> {
   const parsed = parseJson(raw);
   if (!parsed.ok) {
@@ -49,16 +45,5 @@ export function parseSentenceDraft(raw: string): Result<SentenceDraft> {
     }
     chunks.push(chunk.value);
   }
-  const translation = readString(json, "translation", "$");
-  if (!translation.ok) {
-    return translation;
-  }
-  const explanation = readString(json, "explanation", "$");
-  if (!explanation.ok) {
-    return explanation;
-  }
-  return {
-    ok: true,
-    value: { chunks, translation: translation.value, explanation: explanation.value },
-  };
+  return { ok: true, value: { chunks } };
 }

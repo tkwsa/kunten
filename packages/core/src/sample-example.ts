@@ -1,10 +1,11 @@
-import type { SentenceDraft, WordsDraft } from "./types.ts";
+import type { FullDraft } from "./example-types.ts";
+import type { WordsDraft } from "./types.ts";
 
 /** few-shot の例と playground のサンプルを兼ねる1文 */
 export const SAMPLE_SENTENCE = "The service is designed to handle requests.";
 
 /** SAMPLE_SENTENCE の解析結果。to不定詞は句として、用法を名詞的/形容詞的/副詞的で書く */
-export const SAMPLE_DRAFT: SentenceDraft = {
+export const SAMPLE_DRAFT: FullDraft = {
   chunks: [
     { text: "The service", meaning: "そのサービスは", role: "subject" },
     {

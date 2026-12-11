@@ -22,28 +22,44 @@ function placeChunks(block: Element, source: SourceSentence, sentence: Sentence)
 }
 
 /**
- * 解析した1文の chunk ごとに、ページの原文を囲んで注釈を付ける。
- * 訳・役割・句と用法は data 属性に入れて CSS の擬似要素で出すので、ページのテキストは増えない
+ * 解析した1文の chunk ごとに、ページの原文を囲んで訳を付ける。chunk ごとの囲み (リンクなどをまたぐと複数) を返す。
+ * 訳は data 属性に入れて CSS の擬似要素で出すので、ページのテキストは増えない
  */
 export function annotateSentence(
   wrapper: TextWrapper,
   block: Element,
   source: SourceSentence,
   sentence: Sentence,
-): void {
-  for (const { chunk, start, end } of placeChunks(block, source, sentence)) {
+): HTMLElement[][] {
+  return placeChunks(block, source, sentence).map(function ({ chunk, start, end }) {
     const pieces = wrapper.wrap(block, start, end, function () {
-      const span = document.createElement("span");
-      span.dataset.role = chunk.role;
-      return span;
+      return document.createElement("span");
     });
-    // リンクなどをまたいで分かれたときは、最初の欠片にだけ注釈を付ける (下線は全部に引く)
+    // 分かれたときは、最初の欠片にだけ訳を付ける (下線は全部に引く)
     const first = pieces[0];
+    if (first !== undefined) {
+      first.dataset.gloss = chunk.meaning;
+    }
+    return pieces;
+  });
+}
+
+/** 後から届いた役割と句・用法を、annotateSentence で囲んだ chunk に付ける */
+export function annotateDetails(pieces: readonly HTMLElement[][], sentence: Sentence): void {
+  for (const [index, chunk] of sentence.chunks.entries()) {
+    const chunkPieces = pieces[index] ?? [];
+    for (const piece of chunkPieces) {
+      if (chunk.role !== undefined) {
+        piece.dataset.role = chunk.role;
+      }
+    }
+    const first = chunkPieces[0];
     if (first === undefined) {
       continue;
     }
-    first.dataset.gloss = chunk.meaning;
-    first.dataset.label = ROLE_LABELS[chunk.role];
+    if (chunk.role !== undefined) {
+      first.dataset.label = ROLE_LABELS[chunk.role];
+    }
     if (chunk.grammar !== undefined) {
       first.dataset.note = chunk.grammar;
     }

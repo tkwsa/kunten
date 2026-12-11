@@ -1,11 +1,13 @@
-import type { Analyzer } from "@kunten/core";
+import type { Analyzer, Sentence } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
 import {
   type AnalyzeResponse,
   analyzeText,
+  detailsSentence,
   errorText,
   isStatusRequest,
   OFFSCREEN_ANALYZE,
+  OFFSCREEN_ANALYZE_DETAILS,
   OFFSCREEN_STATUS,
   type StatusResponse,
 } from "../messages.ts";
@@ -26,10 +28,10 @@ async function getAnalyzer(): Promise<Analyzer> {
   }
 }
 
-async function analyze(text: string): Promise<AnalyzeResponse> {
+/** Analyzer に1つ頼み、結果か失敗を応答の形にする */
+async function respond(run: (analyzer: Analyzer) => Promise<Sentence>): Promise<AnalyzeResponse> {
   try {
-    const sentence = await (await getAnalyzer()).analyze(text);
-    return { ok: true, sentence };
+    return { ok: true, sentence: await run(await getAnalyzer()) };
   } catch (error) {
     return { ok: false, error: errorText(error) };
   }
@@ -46,7 +48,16 @@ async function status(): Promise<StatusResponse> {
 chrome.runtime.onMessage.addListener(function (message, _sender, sendResponse) {
   const text = analyzeText(message, OFFSCREEN_ANALYZE);
   if (text !== undefined) {
-    void analyze(text).then(sendResponse);
+    void respond(function (analyzer) {
+      return analyzer.analyze(text);
+    }).then(sendResponse);
+    return true;
+  }
+  const sentence = detailsSentence(message, OFFSCREEN_ANALYZE_DETAILS);
+  if (sentence !== undefined) {
+    void respond(function (analyzer) {
+      return analyzer.analyzeDetails(sentence);
+    }).then(sendResponse);
     return true;
   }
   if (isStatusRequest(message, OFFSCREEN_STATUS)) {

@@ -5,7 +5,8 @@ import { showError, showMessage, showRawOutput } from "./status-view.ts";
 export type WordLoader = (sentence: Sentence, signal: AbortSignal) => Promise<Sentence>;
 
 type InFlight = {
-  sentence: Sentence;
+  /** どの文に向けた取得か (result-view の世代番号)。役割が届くと文のオブジェクトは替わるので、番号で見分ける */
+  owner: number;
   controller: AbortController;
   promise: Promise<Sentence | undefined>;
 };
@@ -52,11 +53,15 @@ async function runLoad(
 }
 
 /**
- * sentence の単語を取りに行く。同じ文を取得中ならその結果を待ち、二重に頼まない。
+ * sentence の単語を取りに行く。同じ文 (owner) を取得中ならその結果を待ち、二重に頼まない。
  * 止められたか失敗したら undefined。prefix はフレーズの解析の文言で、単語の進み具合をその後ろに足す
  */
-export function fetchWords(sentence: Sentence, prefix: string): Promise<Sentence | undefined> {
-  if (inFlight?.sentence === sentence) {
+export function fetchWords(
+  sentence: Sentence,
+  owner: number,
+  prefix: string,
+): Promise<Sentence | undefined> {
+  if (inFlight?.owner === owner) {
     return inFlight.promise;
   }
   cancelWords();
@@ -65,7 +70,7 @@ export function fetchWords(sentence: Sentence, prefix: string): Promise<Sentence
   }
   const controller = new AbortController();
   const promise = runLoad(load, sentence, controller.signal, prefix);
-  const entry = { sentence, controller, promise };
+  const entry = { owner, controller, promise };
   inFlight = entry;
   // 終わったら片付ける。finally は必ず非同期に走るので、loader が同期で失敗しても入れる前に消すことはない
   void promise.finally(function () {

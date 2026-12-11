@@ -4,16 +4,25 @@ import { alignSentence } from "../src/align.ts";
 import { alignWords } from "../src/align-words.ts";
 import { buildGlossColumns } from "../src/gloss.ts";
 import { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "../src/sample-example.ts";
-import type { ChunkDraft, Sentence, WordsDraft } from "../src/types.ts";
+import type { ChunkDetail, ChunkDraft, Sentence, WordsDraft } from "../src/types.ts";
 
 /** chunk と単語を原文に対応付けた Sentence を作る。words を省くと単語の解析前の状態になる */
-const build = (original: string, chunks: ChunkDraft[], words?: WordsDraft): Sentence => {
-  const sentence = alignSentence(original, { chunks, translation: "訳", explanation: "説明" });
-  assert.ok(sentence.ok);
+const build = (
+  original: string,
+  chunks: (ChunkDraft & Partial<ChunkDetail>)[],
+  words?: WordsDraft,
+): Sentence => {
+  const aligned = alignSentence(original, { chunks });
+  assert.ok(aligned.ok);
+  // 役割は後から頼む解析で足すものだが、表示の試験では最初から付けておく
+  const sentence = {
+    ...aligned.value,
+    chunks: aligned.value.chunks.map((chunk, index) => ({ ...chunk, ...chunks[index] })),
+  };
   if (words === undefined) {
-    return sentence.value;
+    return sentence;
   }
-  const result = alignWords(sentence.value, words);
+  const result = alignWords(sentence, words);
   assert.ok(result.ok);
   return result.value;
 };
@@ -103,5 +112,16 @@ describe("buildGlossColumns", () => {
   it("単語の解析前は、単語単位でもフレーズの列で出す", () => {
     const sentence = build(SAMPLE_SENTENCE, SAMPLE_DRAFT.chunks);
     assert.deepEqual(buildGlossColumns(sentence, "word"), buildGlossColumns(sentence, "phrase"));
+  });
+
+  it("役割をまだ頼んでいない chunk は、ラベルと分類なしで訳だけ出す", () => {
+    const aligned = alignSentence("Hello world", {
+      chunks: [{ text: "Hello world", meaning: "こんにちは" }],
+    });
+    assert.ok(aligned.ok);
+    const [column] = buildGlossColumns(aligned.value, "phrase");
+    assert.equal(column?.gloss, "こんにちは");
+    assert.equal(column?.label, undefined);
+    assert.equal(column?.kind, undefined);
   });
 });
