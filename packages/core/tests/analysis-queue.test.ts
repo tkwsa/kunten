@@ -137,6 +137,7 @@ describe("AnalysisQueue", () => {
     assert.deepEqual(requested, []);
     assert.deepEqual(applied, []);
   });
+
   it("canStart が false のあいだは始めず、resume で再開する", async () => {
     const { requested, analyze } = recorder();
     let open = false;
@@ -171,5 +172,37 @@ describe("AnalysisQueue", () => {
     assert.deepEqual(busy, [true]);
     assert.equal(queue.isBusy(), false);
     assert.equal(idle, 2);
+  });
+  it("先のキューが見えている文を終えるまで、後のキューは始めない", async () => {
+    const order: string[] = [];
+    const analyze = async (text: string): Promise<Result> => {
+      order.push(text);
+      return { ok: true, text };
+    };
+    const area = {};
+    const later = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: () => {},
+      canStart: () => !first.isBusy(),
+    });
+    const first: AnalysisQueue<Result> = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: () => {},
+      onIdle: () => {
+        void later.resume();
+      },
+    });
+    await later.setVisible(area, true);
+    const job = (text: string): QueueJob<Result> => ({
+      area,
+      text,
+      apply: () => {
+        void later.add([{ area, text: `details:${text}`, apply: () => {} }]);
+      },
+    });
+    first.add([job("A"), job("B")]);
+    await first.setVisible(area, true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(order, ["A", "B", "details:A", "details:B"]);
   });
 });

@@ -50,8 +50,11 @@ export async function annotatePage(
   // 画面に入る少し前から解析を始め、スクロールしたときに待つ時間を減らす
   const observer = new IntersectionObserver(
     function (entries) {
+      // 先に最初の解析へ全部知らせる。役割などが、同時に入ってきた文の訳より先に始まらないように
       for (const entry of entries) {
         void queue.setVisible(entry.target, entry.isIntersecting);
+      }
+      for (const entry of entries) {
         details.setVisible(entry.target, entry.isIntersecting);
       }
     },
