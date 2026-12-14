@@ -6,6 +6,7 @@
     <title>Kunten - Playground</title>
     <link rel="stylesheet" href="./src/playground/styles.css">
     <script type="module" src="./src/playground/main.ts"></script>
+    <script type="module" src="./src/playground/timing-view.ts"></script>
   </head>
   <body>
     <main>
@@ -56,6 +57,13 @@
           <summary>解析結果 JSON</summary>
           <pre id="raw-json"></pre>
         </details>
+      </section>
+
+      <section class="panel" aria-labelledby="timing-heading">
+        <h2 id="timing-heading">計測</h2>
+        <p class="hint">英文の各行を1文として、最初の解析（区切りと訳）を3回ずつ測る。時間は ms</p>
+        <button type="button" id="timing-button">内訳を測る</button>
+        <pre id="timing-output"></pre>
       </section>
     </main>
   </body>
