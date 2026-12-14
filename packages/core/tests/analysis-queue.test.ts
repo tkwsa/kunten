@@ -205,4 +205,113 @@ describe("AnalysisQueue", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
     assert.deepEqual(order, ["A", "B", "details:A", "details:B"]);
   });
+
+  it("見えている文を先に解析し、そのあと先読みの area の文を解析する", async () => {
+    const { requested, analyze } = recorder();
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {} });
+    const screen = {};
+    const below = {};
+    const far = {};
+    const applied: string[] = [];
+    queue.add([
+      jobOf(below, "B1", applied),
+      jobOf(far, "F1", applied),
+      jobOf(screen, "S1", applied),
+    ]);
+    // 画面内と先読みの範囲は同時に知らせる (画面内が先)
+    const running = queue.setVisible(screen, true);
+    void queue.setAhead(below, true);
+    await running;
+    assert.deepEqual(requested, ["S1", "B1"]);
+    assert.deepEqual(applied, ["ok:S1", "ok:B1"]);
+  });
+
+  it("先読みだけが残っているときは isBusy が false", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const analyze = async (text: string): Promise<Result> => {
+      await gate;
+      return { ok: true, text };
+    };
+    const queue = new AnalysisQueue<Result>({ analyze, onJobError: () => {} });
+    const below = {};
+    queue.add([jobOf(below, "B1", []), jobOf(below, "B2", [])]);
+    assert.equal(queue.isBusy(), false);
+    const running = queue.setAhead(below, true);
+    assert.equal(queue.isBusy(), true);
+    release();
+    await running;
+    assert.equal(queue.isBusy(), false);
+  });
+
+  it("canPrefetch が false なら先読みを見送り、resumePrefetch で再開する", async () => {
+    const { requested, analyze } = recorder();
+    let allow = false;
+    const queue = new AnalysisQueue({ analyze, onJobError: () => {}, canPrefetch: () => allow });
+    const screen = {};
+    const below = {};
+    const applied: string[] = [];
+    queue.add([jobOf(screen, "S1", applied), jobOf(below, "B1", applied)]);
+    queue.setAhead(below, true);
+    await queue.setVisible(screen, true);
+    assert.deepEqual(requested, ["S1"]);
+    allow = true;
+    await queue.resumePrefetch();
+    assert.deepEqual(requested, ["S1", "B1"]);
+  });
+
+  it("先読みを見送っていなければ、resumePrefetch は何もしない", async () => {
+    let idle = 0;
+    const queue = new AnalysisQueue<Result>({
+      analyze: recorder().analyze,
+      onJobError: () => {},
+      onIdle: () => {
+        idle += 1;
+      },
+    });
+    await queue.resumePrefetch();
+    assert.equal(idle, 0);
+  });
+
+  it("先読みは、後のキューの見えている文を追い越さない", async () => {
+    const order: string[] = [];
+    const analyze = async (text: string): Promise<Result> => {
+      order.push(text);
+      return { ok: true, text };
+    };
+    const screen = {};
+    const below = {};
+    const later = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: () => {},
+      canStart: () => !first.isBusy(),
+      onIdle: () => {
+        void first.resumePrefetch();
+      },
+    });
+    const first: AnalysisQueue<Result> = new AnalysisQueue<Result>({
+      analyze,
+      onJobError: () => {},
+      canPrefetch: () => !later.isBusy(),
+      onIdle: () => {
+        void later.resume();
+      },
+    });
+    await later.setVisible(screen, true);
+    const job = (area: object, text: string): QueueJob<Result> => ({
+      area,
+      text,
+      apply: () => {
+        void later.add([{ area, text: `details:${text}`, apply: () => {} }]);
+      },
+    });
+    first.add([job(screen, "S1"), job(below, "B1"), job(below, "B2")]);
+    const running = first.setVisible(screen, true);
+    void first.setAhead(below, true);
+    await running;
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.deepEqual(order, ["S1", "details:S1", "B1", "B2"]);
+  });
 });

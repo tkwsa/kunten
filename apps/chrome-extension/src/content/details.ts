@@ -1,11 +1,9 @@
 import { AnalysisQueue, type QueueJob, type Sentence } from "@kunten/core";
 import type { AnalyzeResponse } from "../messages.ts";
-import { annotateDetails } from "./annotate.ts";
-import type { Progress } from "./progress.ts";
 import { requestDetails } from "./requests.ts";
-import type { SummaryHost } from "./summary.ts";
 
-type BusyQueue = { isBusy(): boolean };
+/** 先に済ませる最初の解析のキュー。役割などが手を空けたら、見送っていた先読みを再開してもらう */
+type BusyQueue = { isBusy(): boolean; resumePrefetch(): Promise<void> };
 
 /**
  * 役割・句と用法・全文訳・文の構造を、後から頼むキュー。最初の解析は区切りと訳だけなので、
@@ -37,6 +35,9 @@ export class DetailsQueue {
       onJobError(job, error) {
         console.warn("Kunten: 役割と文の構造を付けられなかった", job.text, error);
       },
+      onIdle() {
+        void ahead.queue?.resumePrefetch();
+      },
     });
   }
 
@@ -64,6 +65,11 @@ export class DetailsQueue {
     this.#ahead.queue = queue;
   }
 
+  /** 見えている文の役割などを頼んでいるか、残っているか。そのあいだ最初の解析は先読みを始めない */
+  isBusy(): boolean {
+    return this.#queue.isBusy();
+  }
+
   resume(): void {
     void this.#queue.resume();
   }
@@ -76,22 +82,4 @@ export class DetailsQueue {
     this.#queue.stop();
     this.#waiting.length = 0;
   }
-}
-
-/** 1文の役割と文の構造が届いたら、囲んだ chunk と段落の下の行に付け、進み具合を数える */
-export function detailsJob(
-  progress: Progress,
-  summary: SummaryHost,
-  index: number,
-  pieces: HTMLElement[][],
-) {
-  return function (response: AnalyzeResponse): void {
-    if (!response.ok) {
-      progress.settleDetails(summary, index, response.error);
-      return;
-    }
-    annotateDetails(pieces, response.sentence);
-    summary.showSentence(index, response.sentence);
-    progress.settleDetails(summary, index, undefined);
-  };
 }

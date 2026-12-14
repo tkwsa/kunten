@@ -1,8 +1,10 @@
 import { AnalysisQueue, type QueueJob, type SourceSentence, splitSentences } from "@kunten/core";
 import { type AnalyzeResponse, errorText } from "../messages.ts";
 import { annotateSentence } from "./annotate.ts";
-import { type DetailsQueue, detailsJob } from "./details.ts";
+import type { DetailsQueue } from "./details.ts";
+import { detailsJob } from "./details-job.ts";
 import { findEnglishBlocks } from "./find-blocks.ts";
+import { type BlockObservers, observeBlocks } from "./observers.ts";
 import type { Panel } from "./panel.ts";
 import { Progress } from "./progress.ts";
 import { checkReady, requestAnalysis } from "./requests.ts";
@@ -11,7 +13,7 @@ import { proseText } from "./text-source.ts";
 import type { TextWrapper } from "./wrap.ts";
 
 /** 解析を進めているもの。閉じるときに止める */
-export type Running = { queue: AnalysisQueue<AnalyzeResponse>; observer: IntersectionObserver };
+export type Running = { queue: AnalysisQueue<AnalyzeResponse>; observers: BlockObservers };
 
 /** ページに注釈を付けるのに使うもの。閉じるときに後片付けできるよう、呼ぶ側が持つ */
 export type PageParts = {
@@ -44,22 +46,14 @@ export async function annotatePage(
     onIdle() {
       details.resume();
     },
+    // 先読みは、画面内の役割などの解析を追い越さない
+    canPrefetch() {
+      return !details.isBusy();
+    },
   });
   // 訳を先に出す。役割などは、見えている文の最初の解析が済んでから頼む
   details.waitFor(queue);
-  // 画面に入る少し前から解析を始め、スクロールしたときに待つ時間を減らす
-  const observer = new IntersectionObserver(
-    function (entries) {
-      // 先に最初の解析へ全部知らせる。役割などが、同時に入ってきた文の訳より先に始まらないように
-      for (const entry of entries) {
-        void queue.setVisible(entry.target, entry.isIntersecting);
-      }
-      for (const entry of entries) {
-        details.setVisible(entry.target, entry.isIntersecting);
-      }
-    },
-    { rootMargin: "200px 0px" },
-  );
+  const observers = observeBlocks(queue, details);
   function jobFor(block: Element, summary: SummaryHost, source: SourceSentence, index: number) {
     const job: QueueJob<AnalyzeResponse> = {
       area: block,
@@ -92,9 +86,9 @@ export async function annotatePage(
         return jobFor(block, summary, source, index);
       }),
     );
-    observer.observe(block);
+    observers.observe(block);
     progress.addTotal(sources.length);
   }
   progress.showFound();
-  return { queue, observer };
+  return { queue, observers };
 }

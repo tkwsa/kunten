@@ -1,39 +1,39 @@
+import { JobPicker } from "./job-picker.ts";
 import type { QueueHandlers, QueueJob, QueueResult } from "./queue-job.ts";
 import { ResultCache } from "./result-cache.ts";
 
 export type { QueueHandlers, QueueJob, QueueResult };
 
-/** 文を1つずつ、見えている area の文から順に解析する。見えていない area の文は、見えるまで待たせる */
+/** 文を1つずつ、見えている area の文から順に解析する。次に先読みの area の文、ほかは見えるまで待たせる */
 export class AnalysisQueue<R extends QueueResult> {
   readonly #handlers: QueueHandlers<R>;
-  readonly #jobs: QueueJob<R>[] = [];
-  readonly #visible = new Set<object>();
+  readonly #picker = new JobPicker<R>();
   readonly #cache = new ResultCache<R>();
   #running = false;
   #stopped = false;
+  /** canPrefetch で先読みを見送ったか */
+  #deferred = false;
 
   constructor(handlers: QueueHandlers<R>) {
     this.#handlers = handlers;
   }
-
-  /**
-   * 文を足す (add) か、area が見えるようになった (setVisible) ら、見えている文の解析を始める。
-   * 戻り値は、実行中でなかったときだけ、その実行の終わりを待てる
-   */
+  /** 文を足すか area の見え方が変わったら解析を始める。戻り値は、実行中でなかったときだけ終わりを待てる */
   add(jobs: readonly QueueJob<R>[]): Promise<void> {
     if (this.#stopped) {
       return Promise.resolve();
     }
-    this.#jobs.push(...jobs);
+    this.#picker.add(jobs);
     return this.#run();
   }
 
   setVisible(area: object, visible: boolean): Promise<void> {
-    if (visible) {
-      this.#visible.add(area);
-    } else {
-      this.#visible.delete(area);
-    }
+    this.#picker.setVisible(area, visible);
+    return this.#run();
+  }
+
+  /** 先読みする area か。見えている文を終えたあと、canPrefetch が許すときに解析する */
+  setAhead(area: object, ahead: boolean): Promise<void> {
+    this.#picker.setAhead(area, ahead);
     return this.#run();
   }
 
@@ -42,31 +42,35 @@ export class AnalysisQueue<R extends QueueResult> {
     return this.#run();
   }
 
-  /** 解析中か、見えている文が残っているか */
+  /** canPrefetch で見送っていた先読みを、また始める。見送っていなければ何もしない */
+  resumePrefetch(): Promise<void> {
+    if (!this.#deferred) {
+      return Promise.resolve();
+    }
+    this.#deferred = false;
+    return this.#run();
+  }
+
+  /** 解析中か、見えている文が残っているか。先読みだけが残っているときは false */
   isBusy(): boolean {
-    const visible = this.#visible;
-    return (
-      this.#running ||
-      this.#jobs.some(function (job) {
-        return visible.has(job.area);
-      })
-    );
+    return this.#running || this.#picker.hasVisible();
   }
 
   stop(): void {
     this.#stopped = true;
-    this.#jobs.length = 0;
+    this.#picker.clear();
   }
 
-  #nextVisibleJob(): QueueJob<R> | undefined {
+  #nextJob(): QueueJob<R> | undefined {
     if (this.#handlers.canStart?.() === false) {
       return undefined;
     }
-    const visible = this.#visible;
-    const index = this.#jobs.findIndex(function (job) {
-      return visible.has(job.area);
-    });
-    return index === -1 ? undefined : this.#jobs.splice(index, 1)[0];
+    const visible = this.#picker.takeVisible();
+    if (visible !== undefined || !this.#picker.hasAhead()) {
+      return visible;
+    }
+    this.#deferred = this.#handlers.canPrefetch?.() === false;
+    return this.#deferred ? undefined : this.#picker.takeAhead();
   }
 
   async #run(): Promise<void> {
@@ -75,7 +79,7 @@ export class AnalysisQueue<R extends QueueResult> {
     }
     this.#running = true;
     try {
-      for (let job = this.#nextVisibleJob(); job !== undefined; job = this.#nextVisibleJob()) {
+      for (let job = this.#nextJob(); job !== undefined; job = this.#nextJob()) {
         try {
           const result = await this.#cache.get(job.text, this.#handlers);
           if (this.#stopped) {
