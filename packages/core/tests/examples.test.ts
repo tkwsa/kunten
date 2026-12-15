@@ -7,19 +7,25 @@ import {
   toSentenceWithWords,
 } from "../src/convert.ts";
 import { DETAILS_FEW_SHOT_MESSAGES } from "../src/details-prompt.ts";
-import { detailsPart, EXAMPLES } from "../src/examples.ts";
+import { detailsPart, EXAMPLES, firstPart } from "../src/examples.ts";
 import { FEW_SHOT_MESSAGES, formatChunkRequest } from "../src/prompt.ts";
+import { toChunkPairs } from "../src/schema.ts";
 import { WORD_FEW_SHOT_MESSAGES } from "../src/word-prompt.ts";
 import { parseWordsDraft } from "../src/words-schema.ts";
 
 describe("few-shot のお手本", () => {
   for (const example of EXAMPLES) {
     it(`検証と原文との対応付けを通る: ${example.sentence}`, () => {
-      assert.doesNotThrow(() => toSentence(example.sentence, JSON.stringify(example.draft)));
+      assert.doesNotThrow(() =>
+        toSentence(example.sentence, JSON.stringify(toChunkPairs(firstPart(example.draft)))),
+      );
     });
 
     it(`単語が全部、原文に当たる: ${example.sentence}`, () => {
-      const sentence = toSentence(example.sentence, JSON.stringify(example.draft));
+      const sentence = toSentence(
+        example.sentence,
+        JSON.stringify(toChunkPairs(firstPart(example.draft))),
+      );
       const withWords = toSentenceWithWords(sentence, JSON.stringify({ chunks: example.words }));
       for (const [index, chunk] of withWords.chunks.entries()) {
         assert.equal(chunk.words?.length, example.words[index]?.length, chunk.text);
@@ -48,7 +54,10 @@ describe("few-shot のお手本", () => {
       const assistant = DETAILS_FEW_SHOT_MESSAGES[index * 2 + 2];
       const chunkLines = user?.content.split("\n").filter((line) => /^\d+\. /.test(line));
       assert.equal(chunkLines?.length, example.draft.chunks.length);
-      const sentence = toSentence(example.sentence, JSON.stringify(example.draft));
+      const sentence = toSentence(
+        example.sentence,
+        JSON.stringify(toChunkPairs(firstPart(example.draft))),
+      );
       const detailed = toSentenceWithDetails(sentence, assistant?.content ?? "");
       assert.deepEqual(
         detailed.chunks.map(({ text, role, grammar }) =>
@@ -63,7 +72,10 @@ describe("few-shot のお手本", () => {
   it("役割と単語を別々に足した結果を、届いた順に関係なく1つにまとめられる", () => {
     const [example] = EXAMPLES;
     assert.ok(example);
-    const sentence = toSentence(example.sentence, JSON.stringify(example.draft));
+    const sentence = toSentence(
+      example.sentence,
+      JSON.stringify(toChunkPairs(firstPart(example.draft))),
+    );
     const detailed = toSentenceWithDetails(sentence, JSON.stringify(detailsPart(example.draft)));
     const withWords = toSentenceWithWords(sentence, JSON.stringify({ chunks: example.words }));
     for (const merged of [mergeSentence(detailed, withWords), mergeSentence(withWords, detailed)]) {

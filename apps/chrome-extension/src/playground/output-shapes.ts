@@ -2,11 +2,11 @@
 export type ShapeTokens = {
   /** 空文字を数えたときのトークン数。measureInputUsage が文字列の外に足す分で、ほかの数から引いてある */
   overhead: number;
-  /** 今の形 {"chunks":[{"text":…,"meaning":…}]} */
+  /** キー付きのオブジェクト {"chunks":[{"text":…,"meaning":…}]} (#0093 までの形) */
   current: number;
   /** キーを1文字にした形 {"c":[{"t":…,"m":…}]} */
   shortKeys: number;
-  /** キーのない配列 [["原文","訳"],…] */
+  /** キーのない配列 [["原文","訳"],…] (今の形) */
   pairs: number;
   /** 原文と訳の中身だけ (空白でつなぐ)。形をどう変えても、ここより下には縮まない */
   content: number;
@@ -14,13 +14,12 @@ export type ShapeTokens = {
 
 type ChunkPair = { text: string; meaning: string };
 
+/** 今の出力の形 ([原文, 訳] の配列) を読む */
 function readChunks(output: string): ChunkPair[] {
   const parsed: unknown = JSON.parse(output);
-  const chunks =
-    typeof parsed === "object" && parsed !== null && "chunks" in parsed ? parsed.chunks : [];
-  return Array.isArray(chunks)
-    ? chunks.map(function (chunk) {
-        return { text: String(chunk?.text ?? ""), meaning: String(chunk?.meaning ?? "") };
+  return Array.isArray(parsed)
+    ? parsed.map(function (pair) {
+        return { text: String(pair?.[0] ?? ""), meaning: String(pair?.[1] ?? "") };
       })
     : [];
 }
