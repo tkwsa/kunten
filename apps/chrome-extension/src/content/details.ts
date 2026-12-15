@@ -60,7 +60,10 @@ export class DetailsQueue {
     void this.#queue.add(this.#waiting.splice(0));
   }
 
-  /** queue が見えている文を解析しているあいだは待つ。queue の手が空いたら resume を呼んでもらう */
+  /**
+   * queue が見えている文を解析しているあいだは待つ (先読みの文を解析している最中なら、その1文も待つ)。
+   * queue の手が空いたら resume を呼んでもらう
+   */
   waitFor(queue: BusyQueue): void {
     this.#ahead.queue = queue;
   }

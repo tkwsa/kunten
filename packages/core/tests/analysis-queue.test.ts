@@ -254,7 +254,7 @@ describe("AnalysisQueue", () => {
     const below = {};
     const applied: string[] = [];
     queue.add([jobOf(screen, "S1", applied), jobOf(below, "B1", applied)]);
-    queue.setAhead(below, true);
+    void queue.setAhead(below, true);
     await queue.setVisible(screen, true);
     assert.deepEqual(requested, ["S1"]);
     allow = true;

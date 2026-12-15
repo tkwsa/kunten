@@ -22,7 +22,8 @@ export function observeBlocks<R extends QueueResult>(
     { rootMargin: "200px 0px" },
   );
   // 読む方向 (下) に1画面分を先読みする。上に通り過ぎた文は読まない前提で先読みしない。
-  // 画面内の文を先に知らせるため、上の observer より後に作る (同時に入ったときのコールバックは作った順)
+  // 画面内の文を先に知らせたいので、上の observer より後に作る (同時に入ったときのコールバックは作った順の想定。
+  // 逆でも、先読みの1文が画面内の文より先に始まるだけ)
   const ahead = new IntersectionObserver(
     function (entries) {
       for (const entry of entries) {

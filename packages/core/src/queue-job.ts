@@ -16,7 +16,10 @@ export type QueueHandlers<R extends QueueResult> = {
   canStart?(): boolean;
   /**
    * 見えている文が無く、先読みの文を始める前に聞く。false なら先読みを見送り、resumePrefetch で再開する。
-   * 先読みが、画面内の別の解析 (役割など) を追い越さないようにするため
+   * 先読みが、画面内の別の解析 (役割など) を追い越さないようにするため。
+   * 別のキューと canStart / canPrefetch で互いを待ち、onIdle で互いを再開し合うときは、
+   * canPrefetch を持つ側に canStart を持たせないこと。両方が「相手が解析中」と見て、
+   * 呼び合いが止まらないか、両方止まったまま先読みが再開されなくなる
    */
   canPrefetch?(): boolean;
   /** 解析を回し終えたとき (止めたあとは呼ばない)。解析する文が無かったときや canStart で止めたときも呼ぶ */
