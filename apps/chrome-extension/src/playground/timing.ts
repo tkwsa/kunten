@@ -23,10 +23,18 @@ export type Timing = {
 
 let base: Promise<LanguageModel> | undefined;
 
-/** 計測用のセッション。解析で使うものと同じ few-shot で作り、計測の間は使い回す */
-function getBase(): Promise<LanguageModel> {
+/**
+ * 計測用のセッション。解析で使うものと同じ few-shot で作り、計測の間は使い回す。
+ * 作るのに失敗したら (モデルの準備前など)、次に押したときに作り直す
+ */
+async function getBase(): Promise<LanguageModel> {
   base ??= createBaseSession(FEW_SHOT_MESSAGES);
-  return base;
+  try {
+    return await base;
+  } catch (error) {
+    base = undefined;
+    throw error;
+  }
 }
 
 /** 解析と同じ形 (複製して1回だけ聞く) で、promptStreaming を使って時間を分けて測る */
