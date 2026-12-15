@@ -1,4 +1,4 @@
-import type { Example } from "./types.ts";
+import type { Example } from "./example-types.ts";
 
 /** 節 (主語と動詞を持つまとまり) のお手本。関係代名詞節を1つの chunk にする */
 export const RELATIVE_CLAUSE_EXAMPLE: Example = {

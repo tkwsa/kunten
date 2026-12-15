@@ -1,6 +1,7 @@
-import type { EngineAvailability } from "@kunten/core";
+import type { EngineAvailability, Sentence } from "@kunten/core";
 import {
   ANALYZE,
+  ANALYZE_DETAILS,
   type AnalyzeResponse,
   errorText,
   STATUS,
@@ -11,6 +12,15 @@ import {
 export async function requestAnalysis(text: string): Promise<AnalyzeResponse> {
   try {
     return toAnalyzeResponse(await chrome.runtime.sendMessage({ type: ANALYZE, text }));
+  } catch (error) {
+    return { ok: false, error: errorText(error) };
+  }
+}
+
+/** 最初の解析の結果に、役割・句と用法・全文訳・文の構造を足してもらう */
+export async function requestDetails(sentence: Sentence): Promise<AnalyzeResponse> {
+  try {
+    return toAnalyzeResponse(await chrome.runtime.sendMessage({ type: ANALYZE_DETAILS, sentence }));
   } catch (error) {
     return { ok: false, error: errorText(error) };
   }

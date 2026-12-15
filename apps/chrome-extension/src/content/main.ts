@@ -1,3 +1,4 @@
+import { DetailsQueue } from "./details.ts";
 import { applyToggles, installPageStyle, removePageStyle, type Toggles } from "./page-style.ts";
 import { createPanel } from "./panel.ts";
 import { annotatePage, type Running } from "./session.ts";
@@ -16,11 +17,20 @@ const INITIAL_TOGGLES: Toggles = { gloss: true, label: false, note: false, summa
 function startSession(): () => void {
   const wrapper = new TextWrapper();
   const summaries: SummaryHost[] = [];
+  const details = new DetailsQueue();
   let running: Running | undefined;
   let stopped = false;
   installPageStyle();
   applyToggles(INITIAL_TOGGLES);
-  const panel = createPanel(INITIAL_TOGGLES, { onToggle: applyToggles, onClose: stop });
+  const panel = createPanel(INITIAL_TOGGLES, { onToggle, onClose: stop });
+
+  function onToggle(toggles: Toggles): void {
+    applyToggles(toggles);
+    // 役割・句と用法・文の構造のどれかを出すときに、初めて頼む
+    if (toggles.label || toggles.note || toggles.summary) {
+      details.want();
+    }
+  }
 
   function halt(target: Running): void {
     target.observer.disconnect();
@@ -32,6 +42,7 @@ function startSession(): () => void {
     if (running !== undefined) {
       halt(running);
     }
+    details.stop();
     for (const summary of summaries) {
       summary.remove();
     }
@@ -41,7 +52,7 @@ function startSession(): () => void {
     delete kunten[STOP_KEY];
   }
 
-  void annotatePage(panel, wrapper, summaries, function () {
+  void annotatePage({ panel, wrapper, summaries, details }, function () {
     return stopped;
   }).then(function (result) {
     // モデルの状態を確かめている間に閉じられていたら、始めたものをすぐ止める

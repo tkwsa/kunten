@@ -54,3 +54,44 @@ export async function promptOnce(
     session.destroy();
   }
 }
+
+/**
+ * 初めて使うときに作るセッション。役割や単語のように、表示するまで要らない解析に使う。
+ * 作るのに失敗したら、次に使うときに作り直す
+ */
+export class LazySession {
+  readonly #messages: PromptMessages;
+  #session: Promise<LanguageModel> | undefined;
+  #destroyed = false;
+
+  constructor(messages: PromptMessages) {
+    this.#messages = messages;
+  }
+
+  async get(): Promise<LanguageModel> {
+    if (this.#destroyed) {
+      throw new Error("破棄したあとは解析できない");
+    }
+    this.#session ??= createBaseSession(this.#messages);
+    try {
+      return await this.#session;
+    } catch (error) {
+      this.#session = undefined;
+      throw error;
+    }
+  }
+
+  destroy(): void {
+    this.#destroyed = true;
+    // 作っている途中なら、できてから壊す
+    void this.#session?.then(
+      function (session) {
+        session.destroy();
+      },
+      function () {
+        // 作るのに失敗していれば壊すものはない。reject を拾わないと unhandled rejection になる
+      },
+    );
+    this.#session = undefined;
+  }
+}

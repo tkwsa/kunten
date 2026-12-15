@@ -3,18 +3,21 @@ import {
   type AnalyzeOptions,
   type Analyzer,
   type AnalyzerEngine,
+  DETAILS_FEW_SHOT_MESSAGES,
+  detailsSchema,
   type EngineAvailability,
   type EngineSetupOptions,
   FEW_SHOT_MESSAGES,
-  formatWordRequest,
+  formatChunkRequest,
   SENTENCE_DRAFT_SCHEMA,
   type Sentence,
   toSentence,
+  toSentenceWithDetails,
   toSentenceWithWords,
   WORD_FEW_SHOT_MESSAGES,
   wordsSchema,
 } from "@kunten/core";
-import { createBaseSession, LANGUAGE_OPTIONS, promptOnce } from "./chrome-session.ts";
+import { createBaseSession, LANGUAGE_OPTIONS, LazySession, promptOnce } from "./chrome-session.ts";
 
 function isPromptApiSupported(): boolean {
   return "LanguageModel" in globalThis;
@@ -24,12 +27,20 @@ async function getPromptApiAvailability(): Promise<EngineAvailability> {
   return isPromptApiSupported() ? LanguageModel.availability(LANGUAGE_OPTIONS) : "unavailable";
 }
 
+/** 役割や単語の解析に渡す入力。原文と、最初の解析で分けた chunk */
+function chunkRequest(sentence: Sentence): string {
+  const chunkTexts = sentence.chunks.map(function (chunk) {
+    return chunk.text;
+  });
+  return formatChunkRequest(sentence.original, chunkTexts);
+}
+
 /** Chrome 内蔵の Gemini Nano (Prompt API) で英文を解析する */
 class ChromePromptAnalyzer implements Analyzer {
   readonly #base: LanguageModel;
-  /** 単語のセッションは単語単位で表示するまで要らないので、初めて使うときに作る */
-  #wordBase: Promise<LanguageModel> | undefined;
-  #destroyed = false;
+  /** 役割と単語のセッションは、それを表示するまで要らないので、初めて使うときに作る */
+  readonly #details = new LazySession(DETAILS_FEW_SHOT_MESSAGES);
+  readonly #words = new LazySession(WORD_FEW_SHOT_MESSAGES);
 
   private constructor(base: LanguageModel) {
     this.#base = base;
@@ -49,43 +60,27 @@ class ChromePromptAnalyzer implements Analyzer {
     return toSentence(original, raw);
   }
 
-  async #getWordBase(): Promise<LanguageModel> {
-    if (this.#destroyed) {
-      throw new AnalyzeError("破棄したあとは解析できない");
-    }
-    this.#wordBase ??= createBaseSession(WORD_FEW_SHOT_MESSAGES);
-    try {
-      return await this.#wordBase;
-    } catch (error) {
-      // 作るのに失敗したら次に呼んだときに作り直す
-      this.#wordBase = undefined;
-      throw error;
-    }
+  async analyzeDetails(sentence: Sentence, options: AnalyzeOptions = {}): Promise<Sentence> {
+    const schema = detailsSchema(sentence.chunks.length);
+    const raw = await promptOnce(
+      await this.#details.get(),
+      chunkRequest(sentence),
+      schema,
+      options,
+    );
+    return toSentenceWithDetails(sentence, raw);
   }
 
   async analyzeWords(sentence: Sentence, options: AnalyzeOptions = {}): Promise<Sentence> {
-    const chunkTexts = sentence.chunks.map(function (chunk) {
-      return chunk.text;
-    });
-    const input = formatWordRequest(sentence.original, chunkTexts);
     const schema = wordsSchema(sentence.chunks.length);
-    const raw = await promptOnce(await this.#getWordBase(), input, schema, options);
+    const raw = await promptOnce(await this.#words.get(), chunkRequest(sentence), schema, options);
     return toSentenceWithWords(sentence, raw);
   }
 
   destroy(): void {
-    this.#destroyed = true;
     this.#base.destroy();
-    // 作っている途中なら、できてから壊す
-    void this.#wordBase?.then(
-      function (session) {
-        session.destroy();
-      },
-      function () {
-        // 作るのに失敗していれば壊すものはない。reject を拾わないと unhandled rejection になる
-      },
-    );
-    this.#wordBase = undefined;
+    this.#details.destroy();
+    this.#words.destroy();
   }
 }
 
