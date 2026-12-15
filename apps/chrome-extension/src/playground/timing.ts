@@ -1,5 +1,5 @@
 import { FEW_SHOT_MESSAGES, SENTENCE_DRAFT_SCHEMA } from "@kunten/core";
-import { createBaseSession } from "../analyzers/chrome-session.ts";
+import { LANGUAGE_OPTIONS, LazySession } from "../analyzers/chrome-session.ts";
 import { measureShapes, type ShapeTokens } from "./output-shapes.ts";
 
 /** 最初の解析 (区切りと訳) 1回分の内訳。時間は ms */
@@ -12,6 +12,8 @@ export type Timing = {
   /** 最初の出力から最後まで */
   generation: number;
   total: number;
+  /** 文字列の外に足される分。トークン数の列はどれも、これを引いてある */
+  overhead: number;
   inputTokens: number;
   outputChars: number;
   outputTokens: number;
@@ -21,25 +23,22 @@ export type Timing = {
   shapes: ShapeTokens;
 };
 
-let base: Promise<LanguageModel> | undefined;
+const base = new LazySession(FEW_SHOT_MESSAGES);
 
 /**
- * 計測用のセッション。解析で使うものと同じ few-shot で作り、計測の間は使い回す。
- * 作るのに失敗したら (モデルの準備前など)、次に押したときに作り直す
+ * モデルを使える状態か。ダウンロードが要るときは計測からは始めない。
+ * 準備ボタンと違って進捗を出せず、「計測中」のまま止まって見えるため
  */
-async function getBase(): Promise<LanguageModel> {
-  base ??= createBaseSession(FEW_SHOT_MESSAGES);
-  try {
-    return await base;
-  } catch (error) {
-    base = undefined;
-    throw error;
-  }
+export async function isModelReady(): Promise<boolean> {
+  return (
+    "LanguageModel" in globalThis &&
+    (await LanguageModel.availability(LANGUAGE_OPTIONS)) === "available"
+  );
 }
 
 /** 解析と同じ形 (複製して1回だけ聞く) で、promptStreaming を使って時間を分けて測る */
 export async function measureOnce(sentence: string): Promise<Timing> {
-  const session = await getBase();
+  const session = await base.get();
   const started = performance.now();
   const clone = await session.clone();
   const cloned = performance.now();
@@ -59,17 +58,19 @@ export async function measureOnce(sentence: string): Promise<Timing> {
   }
   const ended = performance.now();
   const first = firstAt ?? ended;
+  const overhead = await session.measureInputUsage("");
   return {
     sentence,
     clone: cloned - started,
     firstOutput: first - cloned,
     generation: ended - first,
     total: ended - started,
-    inputTokens: await session.measureInputUsage(sentence),
+    overhead,
+    inputTokens: (await session.measureInputUsage(sentence)) - overhead,
     outputChars: output.length,
     // 出力を入力として数える。同じトークナイザーなので、出力のトークン数の近似になる
-    outputTokens: await session.measureInputUsage(output),
+    outputTokens: (await session.measureInputUsage(output)) - overhead,
     output,
-    shapes: await measureShapes(session, output),
+    shapes: await measureShapes(session, output, overhead),
   };
 }

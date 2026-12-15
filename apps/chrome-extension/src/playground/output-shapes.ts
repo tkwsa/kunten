@@ -1,9 +1,10 @@
-/** 出力を別の形に書き直したときのトークン数。プロンプトを変える前に、どれだけ縮むかを見積もる */
+/**
+ * 出力を別の形に書き直したときのトークン数。プロンプトを変える前に、どれだけ縮むかを見積もる。
+ * どれも measureInputUsage が文字列の外に足す分 (overhead) を引いてある
+ */
 export type ShapeTokens = {
-  /** 空文字を数えたときのトークン数。measureInputUsage が文字列の外に足す分で、ほかの数から引いてある */
-  overhead: number;
   /** キー付きのオブジェクト {"chunks":[{"text":…,"meaning":…}]} (前の形) */
-  current: number;
+  keyed: number;
   /** キーを1文字にした形 {"c":[{"t":…,"m":…}]} */
   shortKeys: number;
   /** キーのない配列 [["原文","訳"],…] (今の形) */
@@ -24,10 +25,14 @@ function readChunks(output: string): ChunkPair[] {
     : [];
 }
 
-export async function measureShapes(session: LanguageModel, output: string): Promise<ShapeTokens> {
+export async function measureShapes(
+  session: LanguageModel,
+  output: string,
+  overhead: number,
+): Promise<ShapeTokens> {
   const chunks = readChunks(output);
   const shapes = {
-    current: JSON.stringify({ chunks }),
+    keyed: JSON.stringify({ chunks }),
     shortKeys: JSON.stringify({
       c: chunks.map(function ({ text, meaning }) {
         return { t: text, m: meaning };
@@ -44,13 +49,11 @@ export async function measureShapes(session: LanguageModel, output: string): Pro
       })
       .join(" "),
   };
-  const overhead = await session.measureInputUsage("");
   async function count(text: string): Promise<number> {
     return (await session.measureInputUsage(text)) - overhead;
   }
   return {
-    overhead,
-    current: await count(shapes.current),
+    keyed: await count(shapes.keyed),
     shortKeys: await count(shapes.shortKeys),
     pairs: await count(shapes.pairs),
     content: await count(shapes.content),

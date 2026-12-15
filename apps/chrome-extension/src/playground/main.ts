@@ -4,11 +4,11 @@ import {
   type AnalyzerEngine,
   type EngineAvailability,
   SAMPLE_SENTENCE,
+  sampleSentence,
 } from "@kunten/core";
 import { chromePromptEngine } from "../analyzers/chrome-prompt.ts";
 import { cancelDetails, loadDetails } from "./details-view.ts";
 import { bindDisplayControls, clearResult, showSentence } from "./result-view.ts";
-import { sampleSentence } from "./sample.ts";
 import { applyAvailability, showError, showMessage, showRawOutput } from "./status-view.ts";
 import { ui } from "./ui.ts";
 import { setWordLoader } from "./words-view.ts";

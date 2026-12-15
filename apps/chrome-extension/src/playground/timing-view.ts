@@ -1,4 +1,5 @@
-import { measureOnce, type Timing } from "./timing.ts";
+import { errorText } from "../messages.ts";
+import { isModelReady, measureOnce, type Timing } from "./timing.ts";
 import { ui } from "./ui.ts";
 
 /** 同じ文を何回測るか。1回目だけ遅いことがあるので複数回 */
@@ -15,7 +16,7 @@ const COLUMNS = [
   "outputTokens",
   "msPerToken",
   "overhead",
-  "current",
+  "keyed",
   "shortKeys",
   "pairs",
   "content",
@@ -27,12 +28,13 @@ function row(timing: Timing): string {
   const values = { ...timing, ...timing.shapes, msPerToken };
   return COLUMNS.map(function (key) {
     const value = values[key];
-    return typeof value === "number" ? value.toFixed(0) : value;
+    // 出力に改行やタブが入っても TSV の行と列が崩れないよう、空白は1つにする
+    return typeof value === "number" ? value.toFixed(0) : value.replace(/\s+/g, " ");
   }).join("\t");
 }
 
-/** 入力欄の各行を1文として、RUNS 回ずつ測り、貼り付けやすい TSV で出す */
-async function measureAll(): Promise<void> {
+/** 入力欄の各行を1文として、RUNS 回ずつ測り、貼り付けやすい TSV で lines に足しながら出す */
+async function measureAll(lines: string[]): Promise<void> {
   const sentences = ui.timingSentences.value
     .split("\n")
     .map(function (line) {
@@ -41,8 +43,6 @@ async function measureAll(): Promise<void> {
     .filter(function (line) {
       return line !== "";
     });
-  const lines = [COLUMNS.join("\t")];
-  ui.timingOutput.textContent = "計測中";
   for (const sentence of sentences) {
     for (let run = 0; run < RUNS; run += 1) {
       lines.push(row(await measureOnce(sentence)));
@@ -52,14 +52,20 @@ async function measureAll(): Promise<void> {
 }
 
 // 「内訳を測る」ボタン。playground.html から別の script として読み込む (解析の画面とは独立した計測用)。
-// モデルを準備したあとに使う (準備前は失敗を出す)
+// モデルを準備したあとに使う (準備前は準備を促す)。途中で失敗しても、それまでの行は残す
 ui.timingButton.addEventListener("click", async function () {
   ui.timingButton.disabled = true;
+  const lines = [COLUMNS.join("\t")];
   try {
-    await measureAll();
+    if (!(await isModelReady())) {
+      ui.timingOutput.textContent = "先に上の準備ボタンでモデルを準備してね";
+      return;
+    }
+    ui.timingOutput.textContent = "計測中";
+    await measureAll(lines);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    ui.timingOutput.textContent = `測れなかった: ${reason}`;
+    lines.push(`測れなかった: ${errorText(error)}`);
+    ui.timingOutput.textContent = lines.join("\n");
   } finally {
     ui.timingButton.disabled = false;
   }
