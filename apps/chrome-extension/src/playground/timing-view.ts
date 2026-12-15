@@ -14,11 +14,16 @@ const COLUMNS = [
   "outputChars",
   "outputTokens",
   "msPerToken",
+  "overhead",
+  "current",
+  "shortKeys",
+  "pairs",
+  "content",
 ] as const;
 
 function row(timing: Timing): string {
   const msPerToken = timing.outputTokens === 0 ? 0 : timing.generation / timing.outputTokens;
-  const values = { ...timing, msPerToken };
+  const values = { ...timing, ...timing.shapes, msPerToken };
   return COLUMNS.map(function (key) {
     const value = values[key];
     return typeof value === "number" ? value.toFixed(0) : value;

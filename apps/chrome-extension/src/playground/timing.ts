@@ -1,5 +1,6 @@
 import { FEW_SHOT_MESSAGES, SENTENCE_DRAFT_SCHEMA } from "@kunten/core";
 import { createBaseSession } from "../analyzers/chrome-session.ts";
+import { measureShapes, type ShapeTokens } from "./output-shapes.ts";
 
 /** 最初の解析 (区切りと訳) 1回分の内訳。時間は ms */
 export type Timing = {
@@ -14,6 +15,8 @@ export type Timing = {
   inputTokens: number;
   outputChars: number;
   outputTokens: number;
+  /** 出力を別の形に書き直したときのトークン数 */
+  shapes: ShapeTokens;
 };
 
 let base: Promise<LanguageModel> | undefined;
@@ -56,5 +59,6 @@ export async function measureOnce(sentence: string): Promise<Timing> {
     outputChars: output.length,
     // 出力を入力として数える。同じトークナイザーなので、出力のトークン数の近似になる
     outputTokens: await session.measureInputUsage(output),
+    shapes: await measureShapes(session, output),
   };
 }
