@@ -33,7 +33,7 @@ function row(timing: Timing): string {
 
 /** 入力欄の各行を1文として、RUNS 回ずつ測り、貼り付けやすい TSV で出す */
 async function measureAll(): Promise<void> {
-  const sentences = ui.sentence.value
+  const sentences = ui.timingSentences.value
     .split("\n")
     .map(function (line) {
       return line.trim();
