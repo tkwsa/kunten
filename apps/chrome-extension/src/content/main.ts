@@ -33,7 +33,7 @@ function startSession(): () => void {
   }
 
   function halt(target: Running): void {
-    target.observer.disconnect();
+    target.observers.disconnect();
     target.queue.stop();
   }
 
