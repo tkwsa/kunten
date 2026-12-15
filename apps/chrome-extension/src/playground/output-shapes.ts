@@ -2,7 +2,7 @@
 export type ShapeTokens = {
   /** 空文字を数えたときのトークン数。measureInputUsage が文字列の外に足す分で、ほかの数から引いてある */
   overhead: number;
-  /** キー付きのオブジェクト {"chunks":[{"text":…,"meaning":…}]} (#0093 までの形) */
+  /** キー付きのオブジェクト {"chunks":[{"text":…,"meaning":…}]} (前の形) */
   current: number;
   /** キーを1文字にした形 {"c":[{"t":…,"m":…}]} */
   shortKeys: number;
