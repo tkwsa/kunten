@@ -26,4 +26,7 @@ export const ui = {
   explanation: byId("explanation", HTMLElement),
   raw: byId("raw", HTMLDetailsElement),
   rawJson: byId("raw-json", HTMLPreElement),
+  timingSentences: byId("timing-sentences", HTMLTextAreaElement),
+  timingButton: byId("timing-button", HTMLButtonElement),
+  timingOutput: byId("timing-output", HTMLPreElement),
 };

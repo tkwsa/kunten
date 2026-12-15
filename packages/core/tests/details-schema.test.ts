@@ -3,8 +3,9 @@ import { describe, it } from "node:test";
 import { AnalyzeError } from "../src/analyzer.ts";
 import { toSentence, toSentenceWithDetails } from "../src/convert.ts";
 import { detailsSchema, parseDetailsDraft } from "../src/details-schema.ts";
-import { detailsPart } from "../src/examples.ts";
+import { detailsPart, firstPart } from "../src/examples.ts";
 import { SAMPLE_DRAFT, SAMPLE_SENTENCE } from "../src/sample-example.ts";
+import { toChunkPairs } from "../src/schema.ts";
 
 describe("parseDetailsDraft", () => {
   it("正しい JSON を DetailsDraft にする", () => {
@@ -42,7 +43,8 @@ describe("parseDetailsDraft", () => {
 });
 
 describe("toSentenceWithDetails", () => {
-  const sentence = () => toSentence(SAMPLE_SENTENCE, JSON.stringify(SAMPLE_DRAFT));
+  const sentence = () =>
+    toSentence(SAMPLE_SENTENCE, JSON.stringify(toChunkPairs(firstPart(SAMPLE_DRAFT))));
 
   it("chunk ごとの役割と注記・全文訳・文の構造を足す", () => {
     const result = toSentenceWithDetails(sentence(), JSON.stringify(detailsPart(SAMPLE_DRAFT)));

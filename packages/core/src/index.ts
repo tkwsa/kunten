@@ -27,6 +27,7 @@ export { buildGlossColumns, type GlossUnit, isGlossUnit } from "./gloss.ts";
 export { POS_LABELS, ROLE_LABELS } from "./gloss-labels.ts";
 export { FEW_SHOT_MESSAGES, formatChunkRequest, type PromptMessages } from "./prompt.ts";
 export { SAMPLE_DRAFT, SAMPLE_SENTENCE, SAMPLE_WORDS } from "./sample-example.ts";
+export { sampleSentence } from "./sample-sentence.ts";
 export { SENTENCE_DRAFT_SCHEMA } from "./schema.ts";
 export { isEnglishText, type SourceSentence, splitSentences } from "./text.ts";
 export * from "./types.ts";

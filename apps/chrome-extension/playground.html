@@ -6,6 +6,7 @@
     <title>Kunten - Playground</title>
     <link rel="stylesheet" href="./src/playground/styles.css">
     <script type="module" src="./src/playground/main.ts"></script>
+    <script type="module" src="./src/playground/timing-view.ts"></script>
   </head>
   <body>
     <main>
@@ -56,6 +57,25 @@
           <summary>解析結果 JSON</summary>
           <pre id="raw-json"></pre>
         </details>
+      </section>
+
+      <section class="panel" aria-labelledby="timing-heading">
+        <h2 id="timing-heading">計測</h2>
+        <p class="hint">
+          各行を1文として、最初の解析（区切りと訳）を3回ずつ測る。時間は
+          ms。毎回同じ文で比べられるよう、最初から入れてある
+        </p>
+        <textarea
+          id="timing-sentences"
+          rows="4"
+          lang="en"
+          spellcheck="false"
+        >The service is designed to handle requests.
+If the request fails, the client will retry automatically.
+The function returns a value that the caller must check.
+You can deploy your application without managing the underlying infrastructure.</textarea>
+        <button type="button" id="timing-button">内訳を測る</button>
+        <pre id="timing-output"></pre>
       </section>
     </main>
   </body>
