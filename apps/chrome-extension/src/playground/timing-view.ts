@@ -19,6 +19,7 @@ const COLUMNS = [
   "shortKeys",
   "pairs",
   "content",
+  "output",
 ] as const;
 
 function row(timing: Timing): string {
